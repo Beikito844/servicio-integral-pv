@@ -10,8 +10,8 @@
  *    (La clave 'anon' es pública por diseño; la seguridad la aplica RLS en PostgreSQL).
  */
 const SUPABASE_CONFIG = {
-  url: "",
-  anonKey: "",
+  url: "https://jcjjgsgccwekxyowrcmf.supabase.co",
+  anonKey: "sb_publishable_QrB_Zgyq2ulMuNYrSuYLgA_o6NZmxfS",
 };
 
 function isSupabaseConfigured() {
