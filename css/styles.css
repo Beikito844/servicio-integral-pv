@@ -101,6 +101,9 @@
 html {
   scroll-behavior: smooth;
   scroll-padding-top: calc(var(--header-h) + 16px);
+  overflow-x: clip;
+  max-width: 100%;
+  -webkit-text-size-adjust: 100%;
 }
 
 body {
@@ -111,7 +114,8 @@ body {
   color: var(--ink-900);
   background-color: var(--bg-page);
   -webkit-font-smoothing: antialiased;
-  overflow-x: hidden;
+  overflow-x: clip;
+  max-width: 100%;
   transition: background-color 0.2s ease, color 0.2s ease;
 }
 
@@ -1172,15 +1176,21 @@ p {
   align-items: start;
 }
 
+.quoter-layout > *,
+.hero-grid > *,
+.about-grid > * {
+  min-width: 0;
+}
+
 .quoter-form-card {
   background: #ffffff;
   border: 1px solid var(--border-light);
   border-radius: var(--radius-lg);
-  padding: 24px;
+  padding: 18px;
   box-shadow: var(--shadow-sm);
   display: flex;
   flex-direction: column;
-  gap: 22px;
+  gap: 20px;
 }
 
 .form-group {
@@ -1195,6 +1205,7 @@ p {
   font-weight: 700;
   color: var(--ink-900);
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
@@ -1208,14 +1219,11 @@ p {
 }
 
 /* Botones de selección (Segmented / Radio cards) */
-.option-grid {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 10px;
-}
-
+.option-grid,
 .option-grid-3 {
-  grid-template-columns: repeat(3, 1fr);
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
 }
 
 .choice-btn {
@@ -1223,6 +1231,8 @@ p {
   flex-direction: column;
   align-items: flex-start;
   gap: 2px;
+  min-width: 0;
+  width: 100%;
   padding: 12px 14px;
   border-radius: var(--radius-sm);
   border: 1.5px solid var(--border-light);
@@ -1230,6 +1240,7 @@ p {
   color: var(--ink-900);
   cursor: pointer;
   text-align: left;
+  overflow-wrap: break-word;
   transition: border-color 0.15s ease, background-color 0.15s ease;
 }
 
@@ -1260,8 +1271,9 @@ p {
 /* Control de cantidad de cámaras */
 .camera-control {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 14px;
+  gap: 10px;
 }
 
 .stepper-btn {
@@ -1285,22 +1297,24 @@ p {
 }
 
 .camera-slider {
-  flex: 1;
+  flex: 1 1 110px;
+  min-width: 0;
+  width: 100%;
   accent-color: var(--blue-600);
   height: 6px;
   cursor: pointer;
 }
 
 .camera-count-badge {
-  min-width: 96px;
+  min-width: 88px;
   text-align: center;
-  padding: 8px 12px;
+  padding: 8px 10px;
   border-radius: var(--radius-sm);
   background: var(--navy-900);
   color: #ffffff;
   font-family: var(--font-display);
   font-weight: 800;
-  font-size: 0.95rem;
+  font-size: 0.9rem;
   font-variant-numeric: tabular-nums;
 }
 
@@ -2404,6 +2418,66 @@ p {
   font-size: 0.94rem;
   color: var(--ink-700);
 }
+
+/* Ajustes responsivos finos para evitar desbordamiento en celulares (320px–420px) */
+.brand-text {
+  min-width: 0;
+}
+
+.brand-name,
+.brand-sub {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 420px) {
+  .container {
+    padding-inline: 16px;
+  }
+
+  .header-inner {
+    gap: 10px;
+  }
+
+  .brand {
+    gap: 9px;
+  }
+
+  .brand-logo {
+    width: 38px;
+    height: 38px;
+  }
+
+  .brand-name {
+    font-size: 0.88rem;
+  }
+
+  .brand-sub {
+    font-size: 0.68rem;
+  }
+
+  .quoter-summary-card {
+    padding: 20px 18px;
+  }
+}
+
+@media (min-width: 520px) {
+  .option-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (min-width: 640px) {
+  .quoter-form-card {
+    padding: 24px;
+  }
+
+  .option-grid-3 {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
 
 
 
