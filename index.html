@@ -122,16 +122,20 @@
          =================================================================== -->
     <section id="inicio" class="hero">
       <div class="container hero-grid">
-        <div>
-          <span class="hero-kicker">Caracas y Gran Caracas · Venta y Alquiler</span>
+        <div class="hero-copy">
+          <span class="hero-kicker">
+            <span class="live-dot" aria-hidden="true"></span>
+            <span>Caracas · Venta y Alquiler</span>
+          </span>
           <h1 class="hero-title">Seguridad electrónica profesional para hogares y empresas.</h1>
           <p class="hero-lead">
             Suministro, venta, alquiler e instalación de cámaras de seguridad CCTV (HD, IP y PTZ), control de acceso biométrico y cercos eléctricos. Monitorea tus espacios en tiempo real desde tu celular.
           </p>
 
           <div class="hero-cta-group">
-            <a id="hero-cotizar-btn" href="#cotizador" class="btn btn-primary">
-              Cotizar sistema ahora
+            <a id="hero-cotizar-btn" href="#cotizador" class="btn btn-primary hero-btn-primary">
+              <span>Cotizar sistema ahora</span>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
             </a>
             <a
               id="hero-wa-btn"
@@ -145,34 +149,81 @@
             </a>
           </div>
 
-          <div class="hero-metrics">
-            <div>
-              <span class="metric-value">CCTV · Acceso</span>
-              <span class="metric-label">Venta, alquiler y soporte</span>
-            </div>
-            <div>
-              <span class="metric-value">App Móvil</span>
-              <span class="metric-label">Vista en vivo 24/7</span>
-            </div>
-            <div>
-              <span class="metric-value">Caracas</span>
-              <span class="metric-label">Atención residencial y comercial</span>
-            </div>
+          <div class="hero-trust-row">
+            <span class="trust-chip">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+              <span>Monitoreo 24/7</span>
+            </span>
+            <span class="trust-chip">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+              <span>Soporte en Caracas</span>
+            </span>
+            <span class="trust-chip">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+              <span>Equipos con Garantía</span>
+            </span>
           </div>
         </div>
 
         <div class="hero-media">
-          <div class="hero-photo-frame">
-            <img
-              src="assets/monitoreo.jpeg"
-              alt="Centro de monitoreo CCTV multipantalla instalado por Servicio Integral PV C.A. en Caracas"
-              class="hero-photo-main"
-            />
-            <div class="hero-photo-caption">
-              <div>
-                <strong>Instalación real en Caracas</strong> · Centro de monitoreo multipantalla
+          <div class="hero-bento">
+            <!-- Foto principal: Centro de monitoreo real -->
+            <div class="bento-main tech-frame">
+              <span class="tech-corner tech-corner-tl" aria-hidden="true"></span>
+              <span class="tech-corner tech-corner-tr" aria-hidden="true"></span>
+              <span class="tech-corner tech-corner-bl" aria-hidden="true"></span>
+              <span class="tech-corner tech-corner-br" aria-hidden="true"></span>
+
+              <div class="bento-main-inner">
+                <img
+                  src="assets/monitoreo.jpeg"
+                  alt="Centro de monitoreo CCTV multipantalla instalado por Servicio Integral PV C.A. en Caracas"
+                  class="hero-photo-main"
+                />
+                <div class="bento-live-pill">
+                  <span class="live-dot" aria-hidden="true"></span>
+                  <span>Instalación real en Caracas</span>
+                </div>
               </div>
-              <span>@serviciointegralpv_ccs</span>
+            </div>
+
+            <!-- Tarjetas inferiores del Bento -->
+            <div class="bento-secondary-row">
+              <!-- Foto real: Control de acceso biométrico -->
+              <div class="bento-biometric tech-frame tech-frame-sm">
+                <span class="tech-corner tech-corner-tl" aria-hidden="true"></span>
+                <span class="tech-corner tech-corner-tr" aria-hidden="true"></span>
+                <span class="tech-corner tech-corner-bl" aria-hidden="true"></span>
+                <span class="tech-corner tech-corner-br" aria-hidden="true"></span>
+
+                <div class="bento-biometric-inner">
+                  <img
+                    src="assets/biometrico.jpeg"
+                    alt="Control de acceso biométrico instalado por Servicio Integral PV C.A."
+                    class="bento-bio-img"
+                  />
+                  <span class="bento-bio-badge">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+                    <span>Control Biométrico</span>
+                  </span>
+                </div>
+              </div>
+
+              <!-- Tarjeta flotante: App Móvil Vista en vivo -->
+              <div class="bento-mobile-card">
+                <div class="bento-mobile-info">
+                  <span class="bento-mobile-live">
+                    <span class="live-dot" aria-hidden="true"></span>
+                    LIVE 24/7
+                  </span>
+                  <strong>App Móvil · Vista en vivo</strong>
+                  <span class="bento-mobile-os">iOS &amp; Android · @serviciointegralpv_ccs</span>
+                </div>
+                <div class="bento-phone-thumb" aria-hidden="true">
+                  <img src="assets/monitoreo.jpeg" alt="" />
+                  <span class="bento-phone-badge">EN VIVO</span>
+                </div>
+              </div>
             </div>
           </div>
         </div>
