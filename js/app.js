@@ -332,7 +332,233 @@ function inicializarCotizador() {
     }
   });
 
+  // Botón descargar presupuesto en PDF
+  const btnPdf = document.getElementById("btn-download-pdf");
+  if (btnPdf) {
+    btnPdf.addEventListener("click", async () => {
+      const originalHtml = btnPdf.innerHTML;
+      btnPdf.disabled = true;
+      btnPdf.textContent = "Generando PDF...";
+      try {
+        await generarPresupuestoPDF();
+        feedback.textContent = "Presupuesto PDF descargado correctamente.";
+        setTimeout(() => {
+          feedback.textContent = "";
+        }, 3200);
+      } catch {
+        feedback.textContent = "No se pudo generar el PDF. Intenta de nuevo o usa WhatsApp.";
+      } finally {
+        btnPdf.disabled = false;
+        btnPdf.innerHTML = originalHtml;
+      }
+    });
+  }
+
   actualizarResumenCotizador();
+}
+
+function cargarLogoDataURL(src) {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => {
+      try {
+        const canvas = document.createElement("canvas");
+        canvas.width = img.naturalWidth || 128;
+        canvas.height = img.naturalHeight || 128;
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(img, 0, 0);
+        resolve(canvas.toDataURL("image/png"));
+      } catch {
+        resolve(null);
+      }
+    };
+    img.onerror = () => resolve(null);
+    img.src = src;
+  });
+}
+
+async function generarPresupuestoPDF() {
+  const res = calcularCotizacion();
+  const periodo = res.esAlquiler ? " / mes" : "";
+  const modalidadTxt = res.esAlquiler
+    ? "Alquiler Mensual de Equipos"
+    : res.esFinanciamiento
+      ? "Financiamiento (Suministro e Instalación)"
+      : "Suministro e Instalación Integral";
+  const extrasTxt =
+    res.extrasNombres.length > 0 ? res.extrasNombres.join(", ") : "Solo sistema CCTV";
+  const zonaTxt = state.zona.trim() || "Por confirmar (Caracas / Gran Caracas)";
+
+  const hoy = new Date();
+  const fechaStr = hoy.toLocaleDateString("es-VE", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+  });
+  const stamp = `${hoy.getFullYear()}${String(hoy.getMonth() + 1).padStart(2, "0")}${String(
+    hoy.getDate()
+  ).padStart(2, "0")}`;
+  const refCode = `SIPV-${stamp}-${String(Math.floor(1000 + Math.random() * 9000))}`;
+
+  if (!window.jspdf || !window.jspdf.jsPDF) {
+    window.print();
+    return;
+  }
+
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ unit: "mm", format: "a4" });
+  const logoDataUrl = await cargarLogoDataURL("assets/logo.png");
+
+  // Encabezado corporativo azul marino
+  doc.setFillColor(11, 27, 50);
+  doc.rect(0, 0, 210, 42, "F");
+
+  // Acento cian inferior en el encabezado
+  doc.setFillColor(6, 182, 212);
+  doc.rect(0, 42, 210, 1.8, "F");
+
+  if (logoDataUrl) {
+    doc.addImage(logoDataUrl, "PNG", 14, 7, 26, 26);
+  }
+
+  const titleX = logoDataUrl ? 45 : 16;
+  doc.setTextColor(255, 255, 255);
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(17);
+  doc.text(NEGOCIO_CONFIG.nombre, titleX, 17);
+
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(9.5);
+  doc.setTextColor(203, 213, 225);
+  doc.text("Seguridad Electrónica · CCTV, Control de Acceso y Cercos Eléctricos", titleX, 24);
+  doc.text(
+    `Tel / WhatsApp: ${NEGOCIO_CONFIG.telefonoVisible}  |  ${NEGOCIO_CONFIG.instagramHandle}  |  Caracas, VE`,
+    titleX,
+    31
+  );
+
+  // Datos del documento
+  doc.setTextColor(15, 23, 42);
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(14);
+  doc.text("PRESUPUESTO REFERENCIAL DE SEGURIDAD", 16, 56);
+
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(9.5);
+  doc.setTextColor(71, 85, 105);
+  doc.text(`Referencia: ${refCode}`, 16, 63);
+  doc.text(`Fecha de emisión: ${fechaStr}`, 140, 63);
+
+  // Caja de total estimado
+  doc.setFillColor(240, 249, 255);
+  doc.setDrawColor(14, 165, 233);
+  doc.setLineWidth(0.5);
+  doc.roundedRect(16, 70, 178, 28, 3, 3, "FD");
+
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(9);
+  doc.setTextColor(2, 132, 199);
+  doc.text(`MODALIDAD: ${modalidadTxt.toUpperCase()}`, 22, 78);
+
+  doc.setFontSize(18);
+  doc.setTextColor(11, 27, 50);
+  doc.text(
+    `${formatoUSD(res.rangoMin)} – ${formatoUSD(res.rangoMax)} USD${periodo}`,
+    22,
+    88
+  );
+
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(8.5);
+  doc.setTextColor(71, 85, 105);
+  doc.text(
+    "Estimado referencial generado en línea. Sujeto a inspección técnica y metraje real de cableado.",
+    22,
+    94
+  );
+
+  // Tabla de especificaciones técnicas
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(11);
+  doc.setTextColor(11, 27, 50);
+  doc.text("Especificaciones técnicas recomendadas", 16, 110);
+
+  const filas = [
+    ["Modalidad del servicio", modalidadTxt],
+    ["Tipo de inmueble", res.inmNombre],
+    ["Cantidad y tecnología", `${state.camaras} cámaras — ${res.techNombre}`],
+    ["Grabador recomendado", `${res.tipoGrabador} de ${res.canales} canales`],
+    ["Almacenamiento sugerido", `Disco Duro Vigilancia ${res.discoTB} TB (~${state.dias} días)`],
+    ["Ubicación de cámaras", res.ubiNombre],
+    ["Servicios adicionales", extrasTxt],
+    ["Zona de instalación", zonaTxt],
+  ];
+
+  let y = 116;
+  filas.forEach(([label, value], idx) => {
+    if (idx % 2 === 0) {
+      doc.setFillColor(248, 250, 252);
+      doc.rect(16, y, 178, 10, "F");
+    }
+    doc.setDrawColor(226, 232, 240);
+    doc.line(16, y + 10, 194, y + 10);
+
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(9.5);
+    doc.setTextColor(51, 65, 85);
+    doc.text(label, 20, y + 6.5);
+
+    doc.setFont("helvetica", "normal");
+    doc.setTextColor(15, 23, 42);
+    doc.text(doc.splitTextToSize(value, 102)[0], 86, y + 6.5);
+    y += 10;
+  });
+
+  // Beneficios incluidos
+  y += 10;
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(10.5);
+  doc.setTextColor(11, 27, 50);
+  doc.text("Qué incluye nuestro servicio integral", 16, y);
+
+  const beneficios = [
+    "• Configuración completa para monitoreo en vivo 24/7 desde celulares (iOS y Android).",
+    "• Instalación limpia y prolija con personal técnico uniformado en Caracas y Gran Caracas.",
+    "• Equipos originales con garantía y acompañamiento técnico post-instalación.",
+    "• Opción de respaldo eléctrico (UPS / mini-UPS) para mantener grabación durante cortes de luz.",
+  ];
+
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(9);
+  doc.setTextColor(51, 65, 85);
+  y += 7;
+  beneficios.forEach((linea) => {
+    doc.text(linea, 18, y);
+    y += 6;
+  });
+
+  // Pie de página
+  doc.setDrawColor(203, 213, 225);
+  doc.line(16, 268, 194, 268);
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(9.5);
+  doc.setTextColor(11, 27, 50);
+  doc.text(
+    `Atención directa: ${NEGOCIO_CONFIG.representante} — ${NEGOCIO_CONFIG.nombre}`,
+    16,
+    275
+  );
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(8.5);
+  doc.setTextColor(100, 116, 139);
+  doc.text(
+    `Llamadas y WhatsApp: ${NEGOCIO_CONFIG.telefonoVisible}  ·  Instagram: ${NEGOCIO_CONFIG.instagramHandle}`,
+    16,
+    281
+  );
+
+  doc.save(`Presupuesto-Servicio-Integral-PV-${stamp}.pdf`);
 }
 
 function inicializarMenuMovil() {

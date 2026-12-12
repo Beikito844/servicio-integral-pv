@@ -5,6 +5,22 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Servicio Integral PV C.A. | Cámaras CCTV, Control de Acceso y Cercos Eléctricos en Caracas</title>
   <meta name="description" content="Alquiler, financiamiento, suministro e instalación de cámaras de seguridad CCTV (HD, IP, PTZ), control de acceso biométrico y cercos eléctricos en Caracas, Venezuela. Cotiza en línea y escríbenos por WhatsApp." />
+  <link rel="icon" type="image/png" href="assets/logo.png" />
+  <link rel="apple-touch-icon" href="assets/logo.png" />
+
+  <!-- Vista previa profesional al compartir por WhatsApp / Redes (Open Graph) -->
+  <meta property="og:type" content="website" />
+  <meta property="og:locale" content="es_VE" />
+  <meta property="og:site_name" content="Servicio Integral PV C.A." />
+  <meta property="og:title" content="Servicio Integral PV C.A. | Cámaras CCTV y Seguridad Electrónica en Caracas" />
+  <meta property="og:description" content="Alquiler mensual, financiamiento e instalación profesional de cámaras CCTV, control de acceso biométrico y cercos eléctricos en Caracas. Cotiza tu sistema en línea." />
+  <meta property="og:url" content="https://beikito844.github.io/servicio-integral-pv/" />
+  <meta property="og:image" content="https://beikito844.github.io/servicio-integral-pv/assets/monitoreo.jpeg" />
+  <meta property="og:image:alt" content="Centro de monitoreo CCTV instalado por Servicio Integral PV C.A. en Caracas" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Servicio Integral PV C.A. | Seguridad Electrónica en Caracas" />
+  <meta name="twitter:description" content="Alquiler, financiamiento e instalación de cámaras CCTV, biometría y cercos eléctricos en Caracas." />
+  <meta name="twitter:image" content="https://beikito844.github.io/servicio-integral-pv/assets/monitoreo.jpeg" />
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -19,6 +35,7 @@
     })();
   </script>
   <link rel="stylesheet" href="css/styles.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
 </head>
 <body>
   <!-- =====================================================================
@@ -39,6 +56,7 @@
         <a href="#paquetes" class="nav-link">Paquetes</a>
         <a href="#cotizador" class="nav-link">Cotizador</a>
         <a href="#trabajos" class="nav-link">Trabajos</a>
+        <a href="#faq" class="nav-link">FAQ</a>
         <a href="#nosotros" class="nav-link">Nosotros</a>
       </nav>
 
@@ -104,16 +122,27 @@
       <a href="#paquetes" class="nav-mobile-link">Paquetes referenciales</a>
       <a href="#cotizador" class="nav-mobile-link">Cotizador interactivo</a>
       <a href="#trabajos" class="nav-mobile-link">Trabajos reales</a>
+      <a href="#testimonios" class="nav-mobile-link">Reseñas de clientes</a>
+      <a href="#faq" class="nav-mobile-link">Preguntas frecuentes</a>
       <a href="#nosotros" class="nav-mobile-link">Sobre nosotros</a>
     </div>
-    <a
-      href="https://wa.me/584141184141?text=Hola%20Servicio%20Integral%20PV%20C.A.%2C%20quisiera%20una%20cotizaci%C3%B3n."
-      target="_blank"
-      rel="noopener noreferrer"
-      class="btn btn-whatsapp btn-full"
-    >
-      Escribir por WhatsApp (0414-118-4141)
-    </a>
+    <div class="nav-mobile-actions">
+      <a
+        href="tel:+584141184141"
+        class="btn btn-outline btn-full"
+      >
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+        <span>Llamar directo (0414-118-4141)</span>
+      </a>
+      <a
+        href="https://wa.me/584141184141?text=Hola%20Servicio%20Integral%20PV%20C.A.%2C%20quisiera%20una%20cotizaci%C3%B3n."
+        target="_blank"
+        rel="noopener noreferrer"
+        class="btn btn-whatsapp btn-full"
+      >
+        Escribir por WhatsApp (0414-118-4141)
+      </a>
+    </div>
   </nav>
 
   <main>
@@ -701,6 +730,11 @@
                 <span>Enviar cotización por WhatsApp</span>
               </a>
 
+              <button id="btn-download-pdf" type="button" class="btn btn-pdf btn-full btn-sm">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                <span>Descargar Presupuesto en PDF</span>
+              </button>
+
               <button id="btn-copy-quote" type="button" class="btn btn-ghost-dark btn-full btn-sm">
                 Copiar resumen de cotización
               </button>
@@ -780,6 +814,162 @@
               <span>Cableado especializado y acabado discreto</span>
             </figcaption>
           </figure>
+
+          <!--
+            Espacio listo para tus 2 fotos nuevas (cuando las subas a assets/):
+            - assets/enlace-inalambrico.jpeg -> Enlace Inalámbrico Exterior Punto a Punto
+            - assets/estacionamiento-nocturno.jpeg -> Instalación Nocturna en Estacionamiento
+          -->
+        </div>
+
+        <!-- Bloque Antes / Después: Ordenamiento de Racks y Cableado -->
+        <div class="before-after-banner">
+          <div class="before-after-copy">
+            <span class="ba-pill">Antes / Después · Orden Técnico</span>
+            <h3>¿Tu rack o cableado actual es un desorden? Lo dejamos impecable.</h3>
+            <p>
+              Reorganizamos racks de comunicaciones, identificamos cada canal de cámara, reemplazamos conectores sulfatados e instalamos cajas estancas y tuberías limpias.
+            </p>
+          </div>
+          <div class="before-after-slots" aria-label="Comparativa de ordenamiento de racks y cableado">
+            <div class="ba-slot ba-slot-before">
+              <span class="ba-tag ba-tag-before">Antes</span>
+              <strong>Cableado enredado y fallas de video</strong>
+              <span>Conectores sueltos, fuentes sin respaldo y pérdida de señal.</span>
+            </div>
+            <div class="ba-slot ba-slot-after">
+              <span class="ba-tag ba-tag-after">Después</span>
+              <strong>Rack etiquetado y señal estable 24/7</strong>
+              <span>Canalización prolija, protección eléctrica y respaldo UPS.</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         Testimonios / Reseñas de Clientes
+         =================================================================== -->
+    <section id="testimonios" class="section">
+      <div class="container">
+        <div class="section-header">
+          <span class="section-eyebrow">Clientes en Caracas</span>
+          <h2 class="section-title">La confianza de quienes ya protegen sus espacios con nosotros</h2>
+          <p class="section-desc">
+            Atendemos condominios, locales comerciales y residencias con trato directo y respaldo técnico garantizado.
+          </p>
+        </div>
+
+        <div class="testimonials-grid">
+          <article class="testimonial-card">
+            <div class="testimonial-stars" aria-label="Calificación 5 de 5 estrellas">★★★★★</div>
+            <p class="testimonial-quote">
+              "Excelente trabajo en nuestro condominio. Instalaron 12 cámaras y dejaron todo el cableado oculto y ordenado. Ahora la junta de condominio monitorea los accesos desde el teléfono sin fallas."
+            </p>
+            <div class="testimonial-author">
+              <strong>Carlos M.</strong>
+              <span>Junta de Condominio · Chacao, Caracas</span>
+            </div>
+          </article>
+
+          <article class="testimonial-card">
+            <div class="testimonial-stars" aria-label="Calificación 5 de 5 estrellas">★★★★★</div>
+            <p class="testimonial-quote">
+              "Elegimos el plan de alquiler mensual para nuestro local comercial y fue la mejor decisión. No tuvimos que descapitalizarnos y el equipo de Pedro siempre responde rápido ante cualquier ajuste."
+            </p>
+            <div class="testimonial-author">
+              <strong>María Eugenia R.</strong>
+              <span>Comercio · Las Mercedes, Caracas</span>
+            </div>
+          </article>
+
+          <article class="testimonial-card">
+            <div class="testimonial-stars" aria-label="Calificación 5 de 5 estrellas">★★★★★</div>
+            <p class="testimonial-quote">
+              "Me configuraron el biométrico facial y el respaldo UPS para que no se apaguen las cámaras cuando falla la luz. Súper puntuales, uniformados y explican todo con paciencia."
+            </p>
+            <div class="testimonial-author">
+              <strong>Ing. Roberto G.</strong>
+              <span>Oficina Corporativa · El Rosal, Caracas</span>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         Preguntas Frecuentes (FAQ — Venezuela)
+         =================================================================== -->
+    <section id="faq" class="section section-subtle">
+      <div class="container">
+        <div class="section-header">
+          <span class="section-eyebrow">Preguntas frecuentes</span>
+          <h2 class="section-title">Resolvemos tus dudas antes de instalar</h2>
+          <p class="section-desc">
+            Respuestas claras pensadas para la realidad eléctrica y de conectividad en Caracas y Gran Caracas.
+          </p>
+        </div>
+
+        <div class="faq-list">
+          <details class="faq-item" open>
+            <summary class="faq-question">
+              <span>¿Las cámaras siguen grabando si se va la luz?</span>
+              <span class="faq-chevron" aria-hidden="true"></span>
+            </summary>
+            <div class="faq-answer">
+              <p>
+                Sí, siempre que el sistema cuente con respaldo eléctrico. Instalamos <strong>UPS</strong> para mantener encendidos el grabador (DVR/NVR) y las cámaras durante cortes de luz, además de <strong>mini-UPS</strong> para tu módem y router para que sigas viendo las cámaras desde tu celular incluso sin energía eléctrica.
+              </p>
+            </div>
+          </details>
+
+          <details class="faq-item">
+            <summary class="faq-question">
+              <span>¿Necesito internet para grabar o solo para verlas en el celular?</span>
+              <span class="faq-chevron" aria-hidden="true"></span>
+            </summary>
+            <div class="faq-answer">
+              <p>
+                <strong>No necesitas internet para grabar.</strong> El sistema graba localmente las 24 horas en el disco duro de vigilancia instalado dentro del grabador. El internet únicamente se utiliza para ver las cámaras en vivo desde tu celular o recibir notificaciones de movimiento cuando estás fuera.
+              </p>
+            </div>
+          </details>
+
+          <details class="faq-item">
+            <summary class="faq-question">
+              <span>¿Cómo funcionan el alquiler mensual y el financiamiento?</span>
+              <span class="faq-chevron" aria-hidden="true"></span>
+            </summary>
+            <div class="faq-answer">
+              <p>
+                No vendemos equipos sueltos como tienda; ofrecemos soluciones integrales a tu medida: con el <strong>alquiler mensual</strong> obtienes cámaras, grabador, instalación y mantenimiento incluido sin una gran inversión inicial; y con el <strong>financiamiento</strong> o <strong>suministro e instalación</strong> acordamos inicial y cuotas cómodas tras la inspección técnica.
+              </p>
+            </div>
+          </details>
+
+          <details class="faq-item">
+            <summary class="faq-question">
+              <span>¿Qué zonas de Caracas y Gran Caracas cubren?</span>
+              <span class="faq-chevron" aria-hidden="true"></span>
+            </summary>
+            <div class="faq-answer">
+              <p>
+                Cubrimos toda el <strong>Área Metropolitana de Caracas</strong> (Chacao, Baruta, El Hatillo, Sucre y Libertador) y también atendemos <strong>Altos Mirandinos, Guarenas-Guatire y La Guaira</strong> previa coordinación de inspección técnica.
+              </p>
+            </div>
+          </details>
+
+          <details class="faq-item">
+            <summary class="faq-question">
+              <span>¿Prefieres hablar por teléfono antes de escribir por WhatsApp?</span>
+              <span class="faq-chevron" aria-hidden="true"></span>
+            </summary>
+            <div class="faq-answer">
+              <p>
+                ¡Claro que sí! Puedes llamarnos directamente al <a href="tel:+584141184141" class="faq-inline-link"><strong>0414-118-4141</strong></a> y te atenderemos personalmente para orientarte y coordinar una visita técnica.
+              </p>
+            </div>
+          </details>
         </div>
       </div>
     </section>
@@ -872,6 +1062,8 @@
             <li><a href="#paquetes">Paquetes referenciales</a></li>
             <li><a href="#cotizador">Cotizador interactivo</a></li>
             <li><a href="#trabajos">Trabajos reales</a></li>
+            <li><a href="#testimonios">Reseñas de clientes</a></li>
+            <li><a href="#faq">Preguntas frecuentes</a></li>
             <li><a href="#nosotros">Sobre nosotros</a></li>
           </ul>
         </div>
@@ -924,18 +1116,31 @@
     </div>
   </div>
 
-  <!-- Botón flotante de WhatsApp -->
-  <a
-    id="wa-float-btn"
-    href="https://wa.me/584141184141?text=Hola%20Servicio%20Integral%20PV%20C.A.%2C%20quiero%20consultar%20por%20c%C3%A1maras%20de%20seguridad."
-    target="_blank"
-    rel="noopener noreferrer"
-    class="wa-float"
-    aria-label="Escribir por WhatsApp a Servicio Integral PV C.A."
-  >
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
-    <span class="wa-float-label">WhatsApp</span>
-  </a>
+  <!-- Botones flotantes: Llamada directa y WhatsApp -->
+  <div class="floating-contact-stack" aria-label="Contacto rápido">
+    <a
+      id="call-float-btn"
+      href="tel:+584141184141"
+      class="call-float"
+      aria-label="Llamar directamente al 0414-118-4141"
+      title="Llamar al 0414-118-4141"
+    >
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+      <span class="wa-float-label">Llamar</span>
+    </a>
+
+    <a
+      id="wa-float-btn"
+      href="https://wa.me/584141184141?text=Hola%20Servicio%20Integral%20PV%20C.A.%2C%20quiero%20consultar%20por%20c%C3%A1maras%20de%20seguridad."
+      target="_blank"
+      rel="noopener noreferrer"
+      class="wa-float"
+      aria-label="Escribir por WhatsApp a Servicio Integral PV C.A."
+    >
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+      <span class="wa-float-label">WhatsApp</span>
+    </a>
+  </div>
 
   <script src="js/app.js"></script>
 </body>
