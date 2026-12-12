@@ -44,7 +44,10 @@ begin
     new.email,
     coalesce(new.raw_user_meta_data->>'full_name', ''),
     coalesce(new.raw_user_meta_data->>'phone', ''),
-    'cliente'
+    case
+      when lower(coalesce(new.email, '')) = 'beikervillarroel37@gmail.com' then 'admin'
+      else 'cliente'
+    end
   )
   on conflict (id) do nothing;
   return new;
@@ -185,10 +188,9 @@ create policy "Solo admin actualiza solicitudes"
   using (public.is_admin());
 
 -- =============================================================================
--- PASO FINAL (ejecutar después de registrarte en acceso.html):
--- Cambia 'tu-correo@ejemplo.com' por tu correo o el de tu papá para dar rol ADMIN:
---
--- update public.profiles
--- set role = 'admin'
--- where lower(email) = lower('tu-correo@ejemplo.com');
+-- Asegurar rol ADMIN para beikervillarroel37@gmail.com (seguro de ejecutar
+-- antes o después de registrarte en acceso.html)
 -- =============================================================================
+update public.profiles
+set role = 'admin'
+where lower(email) = lower('beikervillarroel37@gmail.com');
