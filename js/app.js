@@ -392,7 +392,71 @@ function inicializarGaleria() {
   });
 }
 
+function inicializarTema() {
+  const toggle = document.getElementById("theme-toggle");
+  if (!toggle) return;
+
+  const STORAGE_KEY = "sipv-theme";
+  const root = document.documentElement;
+  const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
+
+  const obtenerTemaActual = () => {
+    const attr = root.getAttribute("data-theme");
+    if (attr === "dark" || attr === "light") return attr;
+    return mediaQuery.matches ? "dark" : "light";
+  };
+
+  const aplicarTema = (tema, guardar = false) => {
+    root.setAttribute("data-theme", tema);
+    const esOscuro = tema === "dark";
+    toggle.setAttribute("aria-pressed", String(esOscuro));
+    toggle.setAttribute(
+      "aria-label",
+      esOscuro ? "Cambiar a modo claro" : "Cambiar a modo nocturno"
+    );
+    toggle.setAttribute(
+      "title",
+      esOscuro ? "Cambiar a modo claro" : "Cambiar a modo nocturno"
+    );
+
+    const labelEl = toggle.querySelector(".theme-toggle-label");
+    if (labelEl) {
+      labelEl.textContent = esOscuro ? "Claro" : "Nocturno";
+    }
+
+    if (guardar) {
+      try {
+        localStorage.setItem(STORAGE_KEY, tema);
+      } catch {
+        // Ignorar si localStorage no está disponible
+      }
+    }
+  };
+
+  // Sincronizar estado inicial del botón con el tema activo
+  aplicarTema(obtenerTemaActual(), false);
+
+  toggle.addEventListener("click", () => {
+    const siguiente = obtenerTemaActual() === "dark" ? "light" : "dark";
+    aplicarTema(siguiente, true);
+  });
+
+  // Si el usuario no guardó preferencia manual, acompañar cambios del sistema
+  if (mediaQuery.addEventListener) {
+    mediaQuery.addEventListener("change", (e) => {
+      try {
+        if (!localStorage.getItem(STORAGE_KEY)) {
+          aplicarTema(e.matches ? "dark" : "light", false);
+        }
+      } catch {
+        aplicarTema(e.matches ? "dark" : "light", false);
+      }
+    });
+  }
+}
+
 document.addEventListener("DOMContentLoaded", () => {
+  inicializarTema();
   inicializarMenuMovil();
   inicializarPaquetes();
   inicializarCotizador();
