@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Página no encontrada (404) | Servicio Integral PV C.A.</title>
+  <meta name="robots" content="noindex, follow" />
+  <link rel="icon" type="image/png" href="assets/logo.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet" />
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem("sipv-theme");
+        var theme = saved || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+        document.documentElement.setAttribute("data-theme", theme);
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="index.html" class="brand" aria-label="Volver al inicio de Servicio Integral PV C.A.">
+        <img src="assets/logo.png" alt="Logo Servicio Integral PV C.A." class="brand-logo" width="44" height="44" />
+        <div class="brand-text">
+          <span class="brand-name">Servicio Integral PV C.A.</span>
+          <span class="brand-sub">Seguridad Electrónica · Caracas</span>
+        </div>
+      </a>
+      <a href="index.html" class="btn btn-outline btn-sm">Volver al inicio</a>
+    </div>
+  </header>
+
+  <main class="section">
+    <div class="container error-404-wrap">
+      <span class="hero-kicker">
+        <span class="live-dot" aria-hidden="true"></span>
+        <span>Error 404 · Señal no encontrada</span>
+      </span>
+      <h1 class="hero-title">Esta página no existe o cambió de ubicación.</h1>
+      <p class="hero-lead" style="margin-inline: auto;">
+        No te preocupes, puedes regresar a la página principal para cotizar tu sistema de seguridad o escribirnos directamente por WhatsApp.
+      </p>
+      <div class="hero-cta-group" style="justify-content: center; margin-top: 24px;">
+        <a href="index.html" class="btn btn-primary hero-btn-primary">Ir al inicio</a>
+        <a
+          href="https://wa.me/584141184141?text=Hola%20Servicio%20Integral%20PV%20C.A.%2C%20necesito%20informaci%C3%B3n%20sobre%20sus%20servicios."
+          target="_blank"
+          rel="noopener noreferrer"
+          class="btn btn-whatsapp"
+        >
+          Hablar por WhatsApp
+        </a>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Servicio Integral PV C.A. | Cámaras CCTV, Control de Acceso y Cercos Eléctricos en Caracas</title>
   <meta name="description" content="Alquiler, financiamiento, suministro e instalación de cámaras de seguridad CCTV (HD, IP, PTZ), control de acceso biométrico y cercos eléctricos en Caracas, Venezuela. Cotiza en línea y escríbenos por WhatsApp." />
+  <meta name="robots" content="index, follow" />
+  <link rel="canonical" href="https://beikito844.github.io/servicio-integral-pv/" />
   <link rel="icon" type="image/png" href="assets/logo.png" />
   <link rel="apple-touch-icon" href="assets/logo.png" />
 
@@ -21,6 +23,80 @@
   <meta name="twitter:title" content="Servicio Integral PV C.A. | Seguridad Electrónica en Caracas" />
   <meta name="twitter:description" content="Alquiler, financiamiento e instalación de cámaras CCTV, biometría y cercos eléctricos en Caracas." />
   <meta name="twitter:image" content="https://beikito844.github.io/servicio-integral-pv/assets/monitoreo.jpeg" />
+
+  <!-- Datos estructurados (Schema.org JSON-LD) para SEO local en Google -->
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "LocalBusiness",
+          "@id": "https://beikito844.github.io/servicio-integral-pv/#negocio",
+          "name": "Servicio Integral PV C.A.",
+          "description": "Alquiler mensual, financiamiento, suministro e instalación de cámaras de seguridad CCTV (HD, IP, PTZ), control de acceso biométrico y cercos eléctricos en Caracas, Venezuela.",
+          "url": "https://beikito844.github.io/servicio-integral-pv/",
+          "logo": "https://beikito844.github.io/servicio-integral-pv/assets/logo.png",
+          "image": "https://beikito844.github.io/servicio-integral-pv/assets/monitoreo.jpeg",
+          "telephone": "+58-414-118-4141",
+          "priceRange": "$$",
+          "address": {
+            "@type": "PostalAddress",
+            "addressLocality": "Caracas",
+            "addressRegion": "Distrito Capital",
+            "addressCountry": "VE"
+          },
+          "areaServed": [
+            "Caracas",
+            "Gran Caracas",
+            "Chacao",
+            "Baruta",
+            "El Hatillo",
+            "Altos Mirandinos"
+          ],
+          "sameAs": [
+            "https://www.instagram.com/serviciointegralpv_ccs/"
+          ]
+        },
+        {
+          "@type": "FAQPage",
+          "mainEntity": [
+            {
+              "@type": "Question",
+              "name": "¿Las cámaras siguen grabando si se va la luz?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Sí, siempre que el sistema cuente con respaldo eléctrico. Instalamos UPS para el grabador y cámaras, además de mini-UPS para el módem y router."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "¿Necesito internet para grabar o solo para verlas en el celular?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "No necesitas internet para grabar. El sistema graba localmente las 24 horas en el disco duro de vigilancia; el internet solo se requiere para ver en vivo desde tu celular."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "¿Cómo funcionan el alquiler mensual y el financiamiento?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Con el alquiler mensual obtienes equipos, instalación y mantenimiento incluido sin gran inversión inicial; con el financiamiento o suministro e instalación acordamos inicial y cuotas tras la inspección técnica."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "¿Qué zonas de Caracas y Gran Caracas cubren?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Cubrimos toda el Área Metropolitana de Caracas (Chacao, Baruta, El Hatillo, Sucre y Libertador), así como Altos Mirandinos, Guarenas-Guatire y La Guaira previa coordinación."
+              }
+            }
+          ]
+        }
+      ]
+    }
+  </script>
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -208,6 +284,8 @@
                   src="assets/monitoreo.jpeg"
                   alt="Centro de monitoreo CCTV multipantalla instalado por Servicio Integral PV C.A. en Caracas"
                   class="hero-photo-main"
+                  fetchpriority="high"
+                  decoding="async"
                 />
                 <div class="bento-live-pill">
                   <span class="live-dot" aria-hidden="true"></span>
@@ -1089,7 +1167,11 @@
 
       <div class="footer-bottom">
         <span>© 2026 Servicio Integral PV C.A. Todos los derechos reservados.</span>
-        <span>Seguridad Electrónica en Caracas, Venezuela</span>
+        <div class="footer-legal-links">
+          <a href="legal.html#aviso-legal">Aviso legal</a>
+          <a href="legal.html#privacidad">Privacidad</a>
+          <a href="legal.html#cookies">Cookies</a>
+        </div>
       </div>
     </div>
   </footer>
@@ -1115,6 +1197,17 @@
       </div>
     </div>
   </div>
+
+  <!-- Aviso de Cookies -->
+  <aside id="cookie-banner" class="cookie-banner" role="dialog" aria-label="Aviso de cookies">
+    <p>
+      Usamos almacenamiento técnico para recordar tu modo de vista (claro/nocturno) y cookies opcionales de analítica. Consulta nuestra <a href="legal.html#cookies">Política de Cookies</a> y <a href="legal.html#privacidad">Privacidad</a>.
+    </p>
+    <div class="cookie-actions">
+      <button id="cookie-accept" type="button" class="btn btn-primary btn-sm">Aceptar</button>
+      <button id="cookie-essential" type="button" class="btn btn-outline btn-sm">Solo esenciales</button>
+    </div>
+  </aside>
 
   <!-- Botones flotantes: Llamada directa y WhatsApp -->
   <div class="floating-contact-stack" aria-label="Contacto rápido">

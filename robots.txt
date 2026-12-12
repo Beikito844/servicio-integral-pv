@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://beikito844.github.io/servicio-integral-pv/sitemap.xml

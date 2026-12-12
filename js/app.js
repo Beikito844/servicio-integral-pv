@@ -15,6 +15,8 @@ const NEGOCIO_CONFIG = {
   whatsappNumero: "584141184141", // Formato internacional sin '+'
   instagramUrl: "https://www.instagram.com/serviciointegralpv_ccs/",
   instagramHandle: "@serviciointegralpv_ccs",
+  // Opcional: pega aquí tu ID de Google Analytics 4 (ej. "G-XXXXXXXXXX") para activar analítica
+  gaMeasurementId: "",
 
   // Precios referenciales de paquetes (USD)
   paquetes: {
@@ -692,8 +694,61 @@ function inicializarTema() {
   }
 }
 
+function cargarAnaliticaGA4(measurementId) {
+  if (!measurementId || window.__sipvGaLoaded) return;
+  window.__sipvGaLoaded = true;
+  const script = document.createElement("script");
+  script.async = true;
+  script.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(measurementId)}`;
+  document.head.appendChild(script);
+  window.dataLayer = window.dataLayer || [];
+  function gtag() {
+    window.dataLayer.push(arguments);
+  }
+  gtag("js", new Date());
+  gtag("config", measurementId, { anonymize_ip: true });
+}
+
+function inicializarCookiesYAnalitica() {
+  const banner = document.getElementById("cookie-banner");
+  const btnAccept = document.getElementById("cookie-accept");
+  const btnEssential = document.getElementById("cookie-essential");
+  const KEY = "sipv-cookie-consent";
+
+  let consent = null;
+  try {
+    consent = localStorage.getItem(KEY);
+  } catch {
+    consent = null;
+  }
+
+  if (consent === "all") {
+    cargarAnaliticaGA4(NEGOCIO_CONFIG.gaMeasurementId);
+    return;
+  }
+  if (consent === "essential" || !banner) return;
+
+  banner.classList.add("is-visible");
+
+  const guardar = (valor) => {
+    try {
+      localStorage.setItem(KEY, valor);
+    } catch {
+      // Ignorar si localStorage no está disponible
+    }
+    banner.classList.remove("is-visible");
+    if (valor === "all") {
+      cargarAnaliticaGA4(NEGOCIO_CONFIG.gaMeasurementId);
+    }
+  };
+
+  if (btnAccept) btnAccept.addEventListener("click", () => guardar("all"));
+  if (btnEssential) btnEssential.addEventListener("click", () => guardar("essential"));
+}
+
 document.addEventListener("DOMContentLoaded", () => {
   inicializarTema();
+  inicializarCookiesYAnalitica();
   inicializarMenuMovil();
   inicializarPaquetes();
   inicializarCotizador();
