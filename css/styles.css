@@ -2920,15 +2920,17 @@ p {
   }
 }
 
-/* Botón ojito para mostrar/ocultar contraseña */
+/* Botón ojito dinámico dentro del campo de contraseña */
 .password-field {
   position: relative;
   display: flex;
   align-items: center;
+  width: 100%;
 }
 
 .password-field .text-input {
-  padding-right: 44px;
+  width: 100%;
+  padding-right: 46px;
 }
 
 .password-toggle {
@@ -2936,8 +2938,8 @@ p {
   right: 6px;
   top: 50%;
   transform: translateY(-50%);
-  width: 34px;
-  height: 34px;
+  width: 36px;
+  height: 36px;
   border-radius: 6px;
   border: none;
   background: transparent;
@@ -2946,7 +2948,7 @@ p {
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: color 0.15s ease, background-color 0.15s ease;
+  transition: color 0.18s ease, background-color 0.18s ease, transform 0.16s ease;
 }
 
 .password-toggle:hover {
@@ -2954,16 +2956,46 @@ p {
   background: var(--bg-muted);
 }
 
-.password-toggle .icon-eye-off {
+.password-toggle:active {
+  transform: translateY(-50%) scale(0.92);
+}
+
+.password-toggle svg {
+  transition: transform 0.18s ease, opacity 0.18s ease;
+}
+
+/* Contraseña oculta por defecto -> ojito CERRADO visible */
+.password-toggle .icon-eye {
   display: none;
+}
+
+.password-toggle .icon-eye-off {
+  display: block;
+}
+
+/* Contraseña visible -> ojito ABIERTO con acento */
+.password-toggle.is-visible {
+  color: var(--blue-600);
 }
 
 .password-toggle.is-visible .icon-eye {
-  display: none;
+  display: block;
+  animation: eye-pop 0.18s ease;
 }
 
 .password-toggle.is-visible .icon-eye-off {
-  display: block;
+  display: none;
+}
+
+@keyframes eye-pop {
+  0% {
+    transform: scale(0.75);
+    opacity: 0.4;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
 }
 
 
