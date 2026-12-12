@@ -342,6 +342,7 @@ function inicializarCotizador() {
       btnPdf.disabled = true;
       btnPdf.textContent = "Generando PDF...";
       try {
+        registrarCotizacionEnSupabase("pdf");
         await generarPresupuestoPDF();
         feedback.textContent = "Presupuesto PDF descargado correctamente.";
         setTimeout(() => {
@@ -356,7 +357,62 @@ function inicializarCotizador() {
     });
   }
 
+  // Registrar automáticamente cotización al hacer clic en WhatsApp (si Supabase está activo)
+  const btnSendWa = document.getElementById("btn-send-wa");
+  if (btnSendWa) {
+    btnSendWa.addEventListener("click", () => {
+      registrarCotizacionEnSupabase("whatsapp");
+    });
+  }
+
   actualizarResumenCotizador();
+}
+
+async function registrarCotizacionEnSupabase(origen = "web") {
+  try {
+    if (typeof getSupabaseClient !== "function") return;
+    const sb = getSupabaseClient();
+    if (!sb) return;
+
+    const res = calcularCotizacion();
+    const modalidadTxt = res.esAlquiler
+      ? "Alquiler Mensual"
+      : res.esFinanciamiento
+        ? "Financiamiento"
+        : "Suministro e Instalación";
+
+    let userId = null;
+    let clienteNombre = "";
+    let clienteTelefono = "";
+
+    const { data } = await sb.auth.getSession();
+    if (data?.session?.user) {
+      userId = data.session.user.id;
+      clienteNombre = data.session.user.user_metadata?.full_name || "";
+      clienteTelefono = data.session.user.user_metadata?.phone || "";
+    }
+
+    await sb.from("cotizaciones").insert({
+      user_id: userId,
+      cliente_nombre: clienteNombre,
+      cliente_telefono: clienteTelefono,
+      modalidad: modalidadTxt,
+      inmueble: res.inmNombre,
+      camaras: state.camaras,
+      tecnologia: res.techNombre,
+      ubicacion: res.ubiNombre,
+      dias_grabacion: state.dias,
+      grabador: `${res.tipoGrabador} de ${res.canales} canales`,
+      disco_tb: res.discoTB,
+      extras: res.extrasNombres.length > 0 ? res.extrasNombres.join(", ") : "Solo sistema CCTV",
+      zona: state.zona.trim() || "Por confirmar (Caracas)",
+      rango_min: res.rangoMin,
+      rango_max: res.rangoMax,
+      origen,
+    });
+  } catch {
+    // Nunca interrumpir WhatsApp ni PDF si falla la red
+  }
 }
 
 function cargarLogoDataURL(src) {
