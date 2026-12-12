@@ -67,12 +67,12 @@ const NEGOCIO_CONFIG = {
    Estado actual del cotizador
    ========================================================================= */
 const state = {
-  modalidad: "compra", // "compra" | "alquiler"
-  inmueble: "casa",    // "casa" | "local" | "galpon"
+  modalidad: "alquiler", // "alquiler" | "financiamiento" | "suministro"
+  inmueble: "casa",      // "casa" | "local" | "galpon"
   camaras: 4,
-  tecnologia: "hd",    // "hd" | "ip" | "mixta"
-  ubicacion: "mixto",  // "interior" | "mixto" | "exterior"
-  dias: 15,            // 7 | 15 | 30
+  tecnologia: "hd",      // "hd" | "ip" | "mixta"
+  ubicacion: "mixto",    // "interior" | "mixto" | "exterior"
+  dias: 15,              // 7 | 15 | 30
   extras: new Set(),
   zona: "",
 };
@@ -114,6 +114,7 @@ function calcularCotizacion() {
   const canales = calcularCanales(state.camaras);
   const discoTB = calcularDiscoTB(state.camaras, state.tecnologia, state.dias);
   const esAlquiler = state.modalidad === "alquiler";
+  const esFinanciamiento = state.modalidad === "financiamiento";
 
   const costoCamaras =
     state.camaras *
@@ -147,6 +148,8 @@ function calcularCotizacion() {
 
   return {
     esAlquiler,
+    esFinanciamiento,
+    modalidad: state.modalidad,
     canales,
     tipoGrabador,
     discoTB,
@@ -160,7 +163,11 @@ function calcularCotizacion() {
 }
 
 function construirMensajeCotizacion(res) {
-  const modalidadTxt = res.esAlquiler ? "Alquiler mensual de equipos" : "Compra e instalación";
+  const modalidadTxt = res.esAlquiler
+    ? "Alquiler mensual de equipos"
+    : res.esFinanciamiento
+      ? "Financiamiento (suministro e instalación)"
+      : "Suministro e instalación integral";
   const periodo = res.esAlquiler ? " / mes" : "";
   const extrasTxt = res.extrasNombres.length > 0 ? res.extrasNombres.join(", ") : "Ninguno";
   const zonaTxt = state.zona.trim() || "Por confirmar (Caracas)";
@@ -190,14 +197,18 @@ function actualizarResumenCotizador() {
   const periodo = res.esAlquiler ? " / mes" : "";
 
   document.getElementById("summary-mode-tag").textContent = res.esAlquiler
-    ? "Alquiler"
-    : "Compra + Instalación";
+    ? "Alquiler Mensual"
+    : res.esFinanciamiento
+      ? "Financiamiento"
+      : "Suministro + Instalación";
 
   document.getElementById("summary-total").textContent = `${formatoUSD(res.rangoMin)} – ${formatoUSD(res.rangoMax)} USD${periodo}`;
 
   document.getElementById("summary-disclaimer").textContent = res.esAlquiler
-    ? "Estimado mensual referencial. Sujeto a duración del contrato e inspección."
-    : "Estimado referencial en USD. Sujeto a inspección técnica y metraje de cableado.";
+    ? "Estimado mensual referencial en alquiler. Sujeto a duración del contrato e inspección."
+    : res.esFinanciamiento
+      ? "Estimado referencial del proyecto con opción de financiamiento en cuotas. Sujeto a inspección técnica."
+      : "Estimado referencial en USD por suministro e instalación integral. Sujeto a inspección técnica y metraje.";
 
   document.getElementById("spec-inmueble").textContent = res.inmNombre;
   document.getElementById("spec-camaras").textContent = `${state.camaras} (${res.techNombre})`;
