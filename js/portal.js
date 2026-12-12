@@ -458,6 +458,20 @@ async function cargarSesionActual() {
 function inicializarPortal() {
   inicializarTemaPortal();
 
+  // Botones ojito (mostrar / ocultar contraseña)
+  document.querySelectorAll("[data-toggle-password]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const input = document.getElementById(btn.dataset.togglePassword);
+      if (!input) return;
+      const mostrar = input.type === "password";
+      input.type = mostrar ? "text" : "password";
+      btn.classList.toggle("is-visible", mostrar);
+      btn.setAttribute("aria-pressed", String(mostrar));
+      btn.setAttribute("aria-label", mostrar ? "Ocultar contraseña" : "Mostrar contraseña");
+      btn.setAttribute("title", mostrar ? "Ocultar contraseña" : "Mostrar contraseña");
+    });
+  });
+
   const tabLogin = document.getElementById("tab-login");
   const tabRegister = document.getElementById("tab-register");
   const loginForm = document.getElementById("login-form");
