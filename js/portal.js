@@ -225,8 +225,23 @@ function renderTicketsCliente(lista) {
     .join("");
 }
 
+function construirLinkWaAdmin(telefono, mensaje) {
+  const waText = encodeURIComponent(mensaje);
+  const telLimpio = (telefono || "").replace(/\D/g, "");
+  if (telLimpio) {
+    const num = telLimpio.startsWith("58") ? telLimpio : "58" + telLimpio.replace(/^0/, "");
+    return `https://wa.me/${num}?text=${waText}`;
+  }
+  return `https://wa.me/584141184141?text=${waText}`;
+}
+
+const WA_ICON_SVG = '<svg width="14" height="14" viewBox="0 0 32 32" fill="currentColor" aria-hidden="true"><path d="M16.04 2.67c-7.35 0-13.33 5.98-13.33 13.33 0 2.35.61 4.65 1.78 6.67L2.6 29.53l7.03-1.84a13.28 13.28 0 0 0 6.41 1.64h.01c7.35 0 13.33-5.98 13.33-13.33 0-3.56-1.39-6.91-3.91-9.43a13.26 13.26 0 0 0-9.43-3.9zm0 24.41h-.01a11.04 11.04 0 0 1-5.63-1.54l-.4-.24-4.17 1.09 1.11-4.07-.26-.42a11.03 11.03 0 0 1-1.7-5.9c0-6.11 4.97-11.08 11.09-11.08 2.96 0 5.74 1.15 7.83 3.25a11.02 11.02 0 0 1 3.25 7.83c0 6.11-4.97 11.08-11.11 11.08zm6.08-8.3c-.33-.17-1.97-.97-2.28-1.08-.31-.11-.53-.17-.75.17-.22.33-.86 1.08-1.06 1.3-.19.22-.39.25-.72.08-.33-.17-1.41-.52-2.68-1.65-.99-.88-1.66-1.97-1.85-2.3-.19-.33-.02-.51.15-.68.15-.15.33-.39.5-.58.17-.19.22-.33.33-.56.11-.22.06-.42-.03-.58-.08-.17-.75-1.81-1.03-2.47-.27-.65-.55-.56-.75-.57h-.64c-.22 0-.58.08-.89.42-.31.33-1.17 1.14-1.17 2.78 0 1.64 1.19 3.22 1.36 3.45.17.22 2.35 3.59 5.69 5.03.8.34 1.42.55 1.9.7.8.25 1.53.22 2.11.13.64-.1 1.97-.81 2.25-1.58.28-.78.28-1.45.19-1.58-.08-.14-.31-.22-.64-.39z"/></svg>';
+
 function renderAdminDashboard(quotes, installations, tickets) {
-  // KPIs
+  portalState.adminCache = { quotes, installations, tickets };
+  const query = (portalState.adminQuery || "").trim().toLowerCase();
+
+  // KPIs globales (siempre sobre el total real)
   const pendingQuotes = quotes.filter((q) => q.estado === "pendiente").length;
   const activeInst = installations.filter((i) => i.estado === "activa").length;
   const openTickets = tickets.filter((t) => t.estado !== "resuelta").length;
@@ -236,7 +251,7 @@ function renderAdminDashboard(quotes, installations, tickets) {
   const upcomingMaint = installations.filter((i) => {
     if (!i.proximo_mantenimiento) return false;
     const t = new Date(`${i.proximo_mantenimiento}T12:00:00`).getTime();
-    return t >= hoy - 86400000 && t <= en30Dias;
+    return !Number.isNaN(t) && t <= en30Dias;
   }).length;
 
   document.getElementById("kpi-pending-quotes").textContent = String(pendingQuotes);
@@ -244,39 +259,69 @@ function renderAdminDashboard(quotes, installations, tickets) {
   document.getElementById("kpi-upcoming-maint").textContent = String(upcomingMaint);
   document.getElementById("kpi-open-tickets").textContent = String(openTickets);
 
+  const tabCountQ = document.getElementById("tab-count-quotes");
+  const tabCountI = document.getElementById("tab-count-inst");
+  const tabCountT = document.getElementById("tab-count-tickets");
+  if (tabCountQ) tabCountQ.textContent = String(quotes.length);
+  if (tabCountI) tabCountI.textContent = String(installations.length);
+  if (tabCountT) tabCountT.textContent = String(tickets.length);
+
+  const coincide = (...campos) =>
+    !query || campos.some((c) => String(c || "").toLowerCase().includes(query));
+
+  const filteredQuotes = quotes.filter((q) =>
+    coincide(q.cliente_nombre, q.cliente_telefono, q.zona, q.modalidad, q.tecnologia, q.estado, q.extras)
+  );
+  const filteredInst = installations.filter((inst) =>
+    coincide(inst.cliente_nombre, inst.cliente_telefono, inst.direccion_zona, inst.modalidad, inst.equipos_resumen, inst.seriales, inst.client_email)
+  );
+  const filteredTickets = tickets.filter((t) =>
+    coincide(t.asunto, t.descripcion, t.cliente_nombre, t.cliente_telefono, t.estado)
+  );
+
   // Cotizaciones Admin
-  document.getElementById("admin-quotes-count").textContent = String(quotes.length);
+  document.getElementById("admin-quotes-count").textContent = String(filteredQuotes.length);
   const qContainer = document.getElementById("admin-quotes-list");
-  if (!quotes.length) {
-    qContainer.innerHTML = '<p class="portal-empty">No hay cotizaciones registradas todavía.</p>';
+  if (!filteredQuotes.length) {
+    qContainer.innerHTML = `<p class="portal-empty">${
+      query ? "Ninguna cotización coincide con tu búsqueda." : "No hay cotizaciones registradas todavía."
+    }</p>`;
   } else {
-    qContainer.innerHTML = quotes
+    qContainer.innerHTML = filteredQuotes
       .map((q) => {
-        const sufijo = q.modalidad.toLowerCase().includes("alquiler") ? " / mes" : "";
-        const waText = encodeURIComponent(
+        const sufijo = (q.modalidad || "").toLowerCase().includes("alquiler") ? " / mes" : "";
+        const waHref = construirLinkWaAdmin(
+          q.cliente_telefono,
           `Hola${q.cliente_nombre ? ` ${q.cliente_nombre}` : ""}, te escribimos de Servicio Integral PV C.A. por tu cotización web de ${q.camaras} cámaras (${q.modalidad}) en ${q.zona}. ¿Deseas coordinar la inspección técnica?`
         );
-        const telLimpio = (q.cliente_telefono || "").replace(/\D/g, "");
-        const waHref = telLimpio
-          ? `https://wa.me/${telLimpio.startsWith("58") ? telLimpio : "58" + telLimpio.replace(/^0/, "")}?text=${waText}`
-          : `https://wa.me/584141184141?text=${waText}`;
         return `
-        <article class="portal-item-card">
+        <article class="portal-item-card admin-item-card">
           <div class="portal-item-top">
-            <div>
-              <strong>${escapeHtml(q.cliente_nombre || "Visitante web")} — $${q.rango_min}–$${q.rango_max} USD${sufijo}</strong>
+            <div class="admin-item-heading">
+              <div class="admin-title-row">
+                <strong>${escapeHtml(q.cliente_nombre || "Visitante web")}</strong>
+                <span class="price-chip">$${escapeHtml(q.rango_min)}–$${escapeHtml(q.rango_max)} USD${sufijo}</span>
+              </div>
               <p class="portal-item-meta">${escapeHtml(q.modalidad)} · ${escapeHtml(q.camaras)} cámaras (${escapeHtml(q.tecnologia)}) · ${escapeHtml(q.zona)}</p>
             </div>
-            <select class="status-select" data-quote-id="${q.id}" aria-label="Estado de cotización">
+            <select class="status-select status-select-${escapeHtml(q.estado)}" data-quote-id="${q.id}" aria-label="Estado de cotización">
               <option value="pendiente" ${q.estado === "pendiente" ? "selected" : ""}>Pendiente</option>
               <option value="contactado" ${q.estado === "contactado" ? "selected" : ""}>Contactado</option>
               <option value="cerrado" ${q.estado === "cerrado" ? "selected" : ""}>Cerrado</option>
               <option value="descartado" ${q.estado === "descartado" ? "selected" : ""}>Descartado</option>
             </select>
           </div>
-          <p class="portal-item-detail">${escapeHtml(q.grabador)} · Disco ${escapeHtml(q.disco_tb)} TB · ${escapeHtml(q.extras)} · ${formatoFecha(q.created_at)}</p>
+          <div class="admin-spec-chips">
+            <span class="spec-chip">${escapeHtml(q.grabador)}</span>
+            <span class="spec-chip">Disco ${escapeHtml(q.disco_tb)} TB</span>
+            ${q.extras && q.extras !== "Ninguno" ? `<span class="spec-chip">${escapeHtml(q.extras)}</span>` : ""}
+            <span class="spec-chip spec-chip-muted">${formatoFecha(q.created_at)}</span>
+          </div>
           <div class="portal-item-actions">
-            <a href="${waHref}" target="_blank" rel="noopener noreferrer" class="btn btn-whatsapp btn-sm">Seguimiento WhatsApp</a>
+            <a href="${waHref}" target="_blank" rel="noopener noreferrer" class="btn btn-whatsapp btn-sm btn-pill admin-wa-btn">
+              ${WA_ICON_SVG}
+              <span>Seguimiento por WhatsApp</span>
+            </a>
           </div>
         </article>
       `;
@@ -303,17 +348,40 @@ function renderAdminDashboard(quotes, installations, tickets) {
   }
 
   // Instalaciones Admin
+  const instCountEl = document.getElementById("admin-inst-count");
+  if (instCountEl) instCountEl.textContent = String(filteredInst.length);
   const iContainer = document.getElementById("admin-installations-list");
-  if (!installations.length) {
-    iContainer.innerHTML = '<p class="portal-empty">Aún no hay instalaciones registradas.</p>';
+  if (!filteredInst.length) {
+    iContainer.innerHTML = `<p class="portal-empty">${
+      query ? "Ninguna instalación coincide con tu búsqueda." : "Aún no hay instalaciones registradas."
+    }</p>`;
   } else {
-    iContainer.innerHTML = installations
-      .map(
-        (inst) => `
-        <article class="portal-item-card">
+    iContainer.innerHTML = filteredInst
+      .map((inst) => {
+        let maintAlertHtml = "";
+        if (inst.proximo_mantenimiento) {
+          const mantMs = new Date(`${inst.proximo_mantenimiento}T12:00:00`).getTime();
+          if (!Number.isNaN(mantMs)) {
+            const diffDays = Math.ceil((mantMs - hoy) / 86400000);
+            if (diffDays < 0) {
+              maintAlertHtml = `<span class="maint-badge maint-overdue">Mantenimiento vencido (${Math.abs(diffDays)}d)</span>`;
+            } else if (diffDays <= 30) {
+              maintAlertHtml = `<span class="maint-badge maint-soon">Mant. en ${diffDays === 0 ? "hoy" : `${diffDays} días`}</span>`;
+            }
+          }
+        }
+        const waMantHref = construirLinkWaAdmin(
+          inst.cliente_telefono,
+          `Hola ${inst.cliente_nombre}, te escribimos de Servicio Integral PV C.A. para recordarte el mantenimiento preventivo de tu sistema (${inst.equipos_resumen}) en ${inst.direccion_zona}. ¿Qué día te viene mejor para coordinar la visita?`
+        );
+        return `
+        <article class="portal-item-card admin-item-card">
           <div class="portal-item-top">
-            <div>
-              <strong>${escapeHtml(inst.cliente_nombre)}</strong>
+            <div class="admin-item-heading">
+              <div class="admin-title-row">
+                <strong>${escapeHtml(inst.cliente_nombre)}</strong>
+                ${maintAlertHtml}
+              </div>
               <p class="portal-item-meta">${escapeHtml(inst.modalidad)} · ${escapeHtml(inst.direccion_zona)} ${inst.cliente_telefono ? `· ${escapeHtml(inst.cliente_telefono)}` : ""}</p>
             </div>
             <span class="status-pill status-${escapeHtml(inst.estado)}">${escapeHtml(inst.estado.replace("_", " "))}</span>
@@ -321,41 +389,67 @@ function renderAdminDashboard(quotes, installations, tickets) {
           <p class="portal-item-detail"><strong>Equipos:</strong> ${escapeHtml(inst.equipos_resumen)}</p>
           ${inst.seriales ? `<p class="portal-item-detail"><strong>Seriales:</strong> ${escapeHtml(inst.seriales)}</p>` : ""}
           <div class="portal-item-dates">
-            <span>Instalado: <strong>${formatoFecha(inst.fecha_instalacion)}</strong></span>
-            <span>Garantía: <strong>${formatoFecha(inst.garantia_hasta)}</strong></span>
-            <span>Próx. Mant.: <strong>${formatoFecha(inst.proximo_mantenimiento)}</strong></span>
+            <span class="date-chip">Instalado: <strong>${formatoFecha(inst.fecha_instalacion)}</strong></span>
+            <span class="date-chip">Garantía: <strong>${formatoFecha(inst.garantia_hasta)}</strong></span>
+            <span class="date-chip">Próx. Mant.: <strong>${formatoFecha(inst.proximo_mantenimiento)}</strong></span>
           </div>
+          ${
+            inst.cliente_telefono
+              ? `<div class="portal-item-actions">
+                  <a href="${waMantHref}" target="_blank" rel="noopener noreferrer" class="btn btn-whatsapp btn-sm btn-pill admin-wa-btn">
+                    ${WA_ICON_SVG}
+                    <span>Recordar mantenimiento</span>
+                  </a>
+                </div>`
+              : ""
+          }
         </article>
-      `
-      )
+      `;
+      })
       .join("");
   }
 
   // Tickets Admin
-  document.getElementById("admin-tickets-count").textContent = String(tickets.length);
+  document.getElementById("admin-tickets-count").textContent = String(filteredTickets.length);
   const tContainer = document.getElementById("admin-tickets-list");
-  if (!tickets.length) {
-    tContainer.innerHTML = '<p class="portal-empty">No hay solicitudes de soporte registradas.</p>';
+  if (!filteredTickets.length) {
+    tContainer.innerHTML = `<p class="portal-empty">${
+      query ? "Ningún ticket coincide con tu búsqueda." : "No hay solicitudes de soporte registradas."
+    }</p>`;
   } else {
-    tContainer.innerHTML = tickets
-      .map(
-        (t) => `
-        <article class="portal-item-card">
+    tContainer.innerHTML = filteredTickets
+      .map((t) => {
+        const waTicketHref = construirLinkWaAdmin(
+          t.cliente_telefono,
+          `Hola ${t.cliente_nombre || ""}, te escribimos de soporte técnico de Servicio Integral PV C.A. en respuesta a tu solicitud: "${t.asunto}".`
+        );
+        return `
+        <article class="portal-item-card admin-item-card">
           <div class="portal-item-top">
-            <div>
+            <div class="admin-item-heading">
               <strong>${escapeHtml(t.asunto)}</strong>
               <p class="portal-item-meta">${escapeHtml(t.cliente_nombre || "Cliente")} ${t.cliente_telefono ? `· ${escapeHtml(t.cliente_telefono)}` : ""} · ${formatoFecha(t.created_at)}</p>
             </div>
-            <select class="status-select" data-ticket-id="${t.id}" aria-label="Estado del ticket">
+            <select class="status-select status-select-${escapeHtml(t.estado)}" data-ticket-id="${t.id}" aria-label="Estado del ticket">
               <option value="abierta" ${t.estado === "abierta" ? "selected" : ""}>Abierta</option>
               <option value="en_proceso" ${t.estado === "en_proceso" ? "selected" : ""}>En proceso</option>
               <option value="resuelta" ${t.estado === "resuelta" ? "selected" : ""}>Resuelta</option>
             </select>
           </div>
           <p class="portal-item-detail">${escapeHtml(t.descripcion)}</p>
+          ${
+            t.cliente_telefono
+              ? `<div class="portal-item-actions">
+                  <a href="${waTicketHref}" target="_blank" rel="noopener noreferrer" class="btn btn-whatsapp btn-sm btn-pill admin-wa-btn">
+                    ${WA_ICON_SVG}
+                    <span>Responder por WhatsApp</span>
+                  </a>
+                </div>`
+              : ""
+          }
         </article>
-      `
-      )
+      `;
+      })
       .join("");
 
     tContainer.querySelectorAll("[data-ticket-id]").forEach((sel) => {
@@ -681,6 +775,18 @@ function inicializarPortal() {
       });
     });
   });
+
+  // Buscador instantáneo del Panel Admin
+  const adminSearch = document.getElementById("admin-search-input");
+  if (adminSearch) {
+    adminSearch.addEventListener("input", () => {
+      portalState.adminQuery = adminSearch.value;
+      if (portalState.adminCache) {
+        const { quotes, installations, tickets } = portalState.adminCache;
+        renderAdminDashboard(quotes, installations, tickets);
+      }
+    });
+  }
 
   document.getElementById("btn-admin-refresh").addEventListener("click", () => {
     if (portalState.demoMode === "admin") {

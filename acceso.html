@@ -20,10 +20,10 @@
       } catch (e) {}
     })();
   </script>
-  <link rel="stylesheet" href="css/styles.css?v=20261213n" />
+  <link rel="stylesheet" href="css/styles.css?v=20261213o" />
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script defer src="js/supabase-config.js?v=20261213n"></script>
-  <script defer src="js/portal.js?v=20261213n"></script>
+  <script defer src="js/supabase-config.js?v=20261213o"></script>
+  <script defer src="js/portal.js?v=20261213o"></script>
 </head>
 <body class="portal-page">
   <!-- Header -->
@@ -314,49 +314,109 @@
            Vista 3: Panel de Administrador
            ================================================================= -->
       <section id="admin-dashboard" class="portal-dashboard is-hidden">
-        <div class="portal-topbar">
-          <div>
-            <span class="role-badge role-badge-admin">Panel Administrador</span>
-            <h1 id="admin-welcome" class="portal-title">Gestión Servicio Integral PV</h1>
+        <div class="portal-topbar admin-topbar">
+          <div class="admin-topbar-info">
+            <span class="role-badge role-badge-admin">
+              <span class="pill-dot" aria-hidden="true"></span>
+              Panel Administrador
+            </span>
+            <h1 id="admin-welcome" class="portal-title">Centro de Gestión PV</h1>
             <p id="admin-meta" class="portal-subtitle"></p>
           </div>
           <div class="portal-topbar-actions">
-            <button id="btn-admin-refresh" type="button" class="btn btn-outline btn-sm">Actualizar datos</button>
-            <button id="btn-logout-admin" type="button" class="btn btn-outline btn-sm">Cerrar sesión</button>
+            <button id="btn-admin-refresh" type="button" class="btn btn-outline btn-sm btn-pill admin-action-btn">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+              <span>Actualizar</span>
+            </button>
+            <button id="btn-logout-admin" type="button" class="btn btn-outline btn-sm btn-pill admin-action-btn admin-logout-btn">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+              <span>Cerrar sesión</span>
+            </button>
           </div>
         </div>
 
-        <!-- KPIs -->
+        <!-- KPIs ejecutivos -->
         <div class="kpi-grid">
-          <div class="kpi-card">
-            <span class="kpi-label">Cotizaciones pendientes</span>
+          <div class="kpi-card kpi-blue">
+            <div class="kpi-top">
+              <span class="kpi-label">Cotizaciones pendientes</span>
+              <span class="kpi-icon" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+              </span>
+            </div>
             <strong id="kpi-pending-quotes" class="kpi-value">0</strong>
+            <span class="kpi-foot">Por contactar en WhatsApp</span>
           </div>
-          <div class="kpi-card">
-            <span class="kpi-label">Instalaciones activas</span>
+
+          <div class="kpi-card kpi-green">
+            <div class="kpi-top">
+              <span class="kpi-label">Instalaciones activas</span>
+              <span class="kpi-icon" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>
+              </span>
+            </div>
             <strong id="kpi-active-inst" class="kpi-value">0</strong>
+            <span class="kpi-foot">Sistemas en operación</span>
           </div>
-          <div class="kpi-card">
-            <span class="kpi-label">Mantenimientos próximos (30d)</span>
+
+          <div class="kpi-card kpi-amber">
+            <div class="kpi-top">
+              <span class="kpi-label">Mantenimientos (30d)</span>
+              <span class="kpi-icon" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+              </span>
+            </div>
             <strong id="kpi-upcoming-maint" class="kpi-value">0</strong>
+            <span class="kpi-foot">Próximos o vencidos</span>
           </div>
-          <div class="kpi-card">
-            <span class="kpi-label">Tickets de soporte abiertos</span>
+
+          <div class="kpi-card kpi-rose">
+            <div class="kpi-top">
+              <span class="kpi-label">Soporte abierto</span>
+              <span class="kpi-icon" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+              </span>
+            </div>
             <strong id="kpi-open-tickets" class="kpi-value">0</strong>
+            <span class="kpi-foot">Tickets pendientes</span>
           </div>
         </div>
 
-        <!-- Tabs Admin -->
-        <div class="admin-tabs" role="tablist">
-          <button type="button" class="admin-tab is-active" data-admin-tab="cotizaciones">Cotizaciones</button>
-          <button type="button" class="admin-tab" data-admin-tab="instalaciones">Clientes e Instalaciones</button>
-          <button type="button" class="admin-tab" data-admin-tab="soporte">Soporte Técnico</button>
+        <!-- Barra de navegación + Buscador instantáneo -->
+        <div class="admin-toolbar">
+          <div class="admin-tabs" role="tablist" aria-label="Secciones de administración">
+            <button type="button" class="admin-tab is-active" data-admin-tab="cotizaciones">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+              <span>Cotizaciones</span>
+              <span id="tab-count-quotes" class="admin-tab-badge">0</span>
+            </button>
+            <button type="button" class="admin-tab" data-admin-tab="instalaciones">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+              <span>Instalaciones</span>
+              <span id="tab-count-inst" class="admin-tab-badge">0</span>
+            </button>
+            <button type="button" class="admin-tab" data-admin-tab="soporte">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+              <span>Soporte</span>
+              <span id="tab-count-tickets" class="admin-tab-badge">0</span>
+            </button>
+          </div>
+
+          <div class="input-icon-wrap admin-search-wrap">
+            <span class="input-leading-icon" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            </span>
+            <input id="admin-search-input" type="search" class="text-input has-leading-icon admin-search-input" placeholder="Buscar cliente, zona, equipo o teléfono..." aria-label="Buscar en el panel administrador" />
+          </div>
         </div>
 
         <!-- Panel Cotizaciones -->
         <div id="admin-panel-cotizaciones" class="portal-panel">
           <div class="portal-panel-head">
-            <h2>Cotizaciones generadas en la web</h2>
+            <div>
+              <h2>Cotizaciones recibidas</h2>
+              <p class="portal-panel-sub">Presupuestos generados desde el cotizador web listos para seguimiento.</p>
+            </div>
             <span class="portal-count" id="admin-quotes-count">0</span>
           </div>
           <div id="admin-quotes-list" class="portal-list"></div>
@@ -365,68 +425,85 @@
         <!-- Panel Instalaciones -->
         <div id="admin-panel-instalaciones" class="portal-panel is-hidden">
           <div class="portal-panel-head">
-            <h2>Registrar nueva instalación / cliente</h2>
+            <div>
+              <h2>Clientes e instalaciones</h2>
+              <p class="portal-panel-sub">Control de equipos instalados, seriales, garantías y mantenimientos preventivos.</p>
+            </div>
+            <span class="portal-count" id="admin-inst-count">0</span>
           </div>
 
-          <form id="admin-inst-form" class="admin-form-grid">
-            <div class="form-group">
-              <label class="form-label" for="inst-nombre">Nombre del cliente o condominio</label>
-              <input id="inst-nombre" type="text" class="text-input" placeholder="Ej. Res. Parque Avila / Inversiones X" required />
-            </div>
-            <div class="form-group">
-              <label class="form-label" for="inst-telefono">Teléfono / WhatsApp</label>
-              <input id="inst-telefono" type="tel" class="text-input" placeholder="0414-000-0000" />
-            </div>
-            <div class="form-group">
-              <label class="form-label" for="inst-email">Correo del cliente (opcional, vincula su portal)</label>
-              <input id="inst-email" type="email" class="text-input" placeholder="cliente@correo.com" />
-            </div>
-            <div class="form-group">
-              <label class="form-label" for="inst-zona">Zona en Caracas</label>
-              <input id="inst-zona" type="text" class="text-input" placeholder="Ej. Chacao, Las Mercedes..." required />
-            </div>
-            <div class="form-group">
-              <label class="form-label" for="inst-modalidad">Modalidad</label>
-              <select id="inst-modalidad" class="text-input">
-                <option value="Alquiler Mensual">Alquiler Mensual</option>
-                <option value="Financiamiento">Financiamiento</option>
-                <option value="Suministro e Instalación">Suministro e Instalación</option>
-              </select>
-            </div>
-            <div class="form-group">
-              <label class="form-label" for="inst-equipos">Equipos instalados</label>
-              <input id="inst-equipos" type="text" class="text-input" placeholder="Ej. 8 Cámaras IP 4MP + NVR 8CH + Disco 2TB" required />
-            </div>
-            <div class="form-group">
-              <label class="form-label" for="inst-seriales">Seriales de equipos</label>
-              <input id="inst-seriales" type="text" class="text-input" placeholder="Ej. NVR-HK9201 / CAM-01..08" />
-            </div>
-            <div class="form-group">
-              <label class="form-label" for="inst-fecha">Fecha de instalación</label>
-              <input id="inst-fecha" type="date" class="text-input" required />
-            </div>
-            <div class="form-group">
-              <label class="form-label" for="inst-garantia">Garantía hasta</label>
-              <input id="inst-garantia" type="date" class="text-input" />
-            </div>
-            <div class="form-group">
-              <label class="form-label" for="inst-mantenimiento">Próximo mantenimiento</label>
-              <input id="inst-mantenimiento" type="date" class="text-input" />
-            </div>
-            <div class="form-group admin-form-full">
-              <button type="submit" class="btn btn-primary hero-btn-primary">Guardar instalación</button>
-              <div id="admin-inst-feedback" class="portal-alert is-hidden" role="status"></div>
-            </div>
-          </form>
+          <details class="admin-form-collapse">
+            <summary class="admin-collapse-trigger">
+              <span class="admin-collapse-left">
+                <span class="admin-plus-icon" aria-hidden="true">+</span>
+                <span>Registrar nueva instalación / cliente</span>
+              </span>
+              <svg class="admin-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+            </summary>
 
-          <div class="portal-subhead" style="margin-top: 24px;">Cartera de instalaciones registradas</div>
+            <form id="admin-inst-form" class="admin-form-grid">
+              <div class="form-group">
+                <label class="form-label" for="inst-nombre">Nombre del cliente o condominio</label>
+                <input id="inst-nombre" type="text" class="text-input" placeholder="Ej. Res. Parque Ávila / Inversiones X" required />
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="inst-telefono">Teléfono / WhatsApp</label>
+                <input id="inst-telefono" type="tel" class="text-input" placeholder="0414-000-0000" />
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="inst-email">Correo del cliente (opcional, vincula su portal)</label>
+                <input id="inst-email" type="email" class="text-input" placeholder="cliente@correo.com" />
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="inst-zona">Zona en Caracas</label>
+                <input id="inst-zona" type="text" class="text-input" placeholder="Ej. Chacao, Las Mercedes..." required />
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="inst-modalidad">Modalidad</label>
+                <select id="inst-modalidad" class="text-input">
+                  <option value="Alquiler Mensual">Alquiler Mensual</option>
+                  <option value="Financiamiento">Financiamiento</option>
+                  <option value="Suministro e Instalación">Suministro e Instalación</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="inst-equipos">Equipos instalados</label>
+                <input id="inst-equipos" type="text" class="text-input" placeholder="Ej. 8 Cámaras IP 4MP + NVR 8CH + Disco 2TB" required />
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="inst-seriales">Seriales de equipos</label>
+                <input id="inst-seriales" type="text" class="text-input" placeholder="Ej. NVR-HK9201 / CAM-01..08" />
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="inst-fecha">Fecha de instalación</label>
+                <input id="inst-fecha" type="date" class="text-input" required />
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="inst-garantia">Garantía hasta</label>
+                <input id="inst-garantia" type="date" class="text-input" />
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="inst-mantenimiento">Próximo mantenimiento</label>
+                <input id="inst-mantenimiento" type="date" class="text-input" />
+              </div>
+              <div class="form-group admin-form-full">
+                <button type="submit" class="btn btn-pill btn-hero-apple">Guardar instalación</button>
+                <div id="admin-inst-feedback" class="portal-alert is-hidden" role="status"></div>
+              </div>
+            </form>
+          </details>
+
+          <div class="portal-subhead">Cartera de instalaciones registradas</div>
           <div id="admin-installations-list" class="portal-list"></div>
         </div>
 
         <!-- Panel Soporte -->
         <div id="admin-panel-soporte" class="portal-panel is-hidden">
           <div class="portal-panel-head">
-            <h2>Solicitudes de soporte técnico</h2>
+            <div>
+              <h2>Solicitudes de soporte técnico</h2>
+              <p class="portal-panel-sub">Tickets reportados por clientes desde su portal privado.</p>
+            </div>
             <span class="portal-count" id="admin-tickets-count">0</span>
           </div>
           <div id="admin-tickets-list" class="portal-list"></div>
