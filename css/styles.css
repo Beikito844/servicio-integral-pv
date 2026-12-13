@@ -1656,7 +1656,7 @@ p {
   width: 100%;
   aspect-ratio: 4 / 3;
   object-fit: cover;
-  object-position: top center;
+  object-position: center;
 }
 
 .about-points {
