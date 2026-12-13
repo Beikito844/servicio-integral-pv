@@ -845,40 +845,66 @@ function inicializarAnimaciones() {
     ".before-after-banner",
     ".testimonial-card",
     ".faq-item",
-    ".quoter-form-card",
-    ".quoter-summary-card",
     ".about-photo-card",
   ];
 
-  const targets = document.querySelectorAll(selectors.join(", "));
+  const targets = Array.from(document.querySelectorAll(selectors.join(", ")));
   if (!targets.length) return;
 
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (reducedMotion || typeof IntersectionObserver === "undefined") return;
 
-  // Asignar pequeños retardos escalonados por hermanos en la misma grilla
+  const revelarElemento = (el) => {
+    el.classList.add("is-revealed");
+  };
+
+  // Asignar pequeños retardos escalonados solo a elementos fuera del viewport inicial
   const parentCounts = new WeakMap();
+  const pendingTargets = [];
+  const vh = window.innerHeight || 800;
+
   targets.forEach((el) => {
+    const rect = el.getBoundingClientRect();
+    // Si ya está visible en pantalla al cargar, no ocultarlo nunca
+    if (rect.top < vh * 0.95) return;
+
     const parent = el.parentElement;
     const idx = parent ? parentCounts.get(parent) || 0 : 0;
     if (parent) parentCounts.set(parent, idx + 1);
-    el.style.setProperty("--reveal-delay", `${Math.min(idx * 70, 280)}ms`);
+    el.style.setProperty("--reveal-delay", `${Math.min(idx * 60, 220)}ms`);
     el.classList.add("js-reveal");
+    pendingTargets.push(el);
   });
+
+  if (!pendingTargets.length) return;
 
   const observer = new IntersectionObserver(
     (entries) => {
       entries.forEach((entry) => {
         if (entry.isIntersecting) {
-          entry.target.classList.add("is-revealed");
+          revelarElemento(entry.target);
           observer.unobserve(entry.target);
         }
       });
     },
-    { threshold: 0.08, rootMargin: "0px 0px -24px 0px" }
+    { threshold: 0.01, rootMargin: "0px 0px 80px 0px" }
   );
 
-  targets.forEach((el) => observer.observe(el));
+  pendingTargets.forEach((el) => observer.observe(el));
+
+  // Respaldo de seguridad: en navegadores móviles/WebViews si algo no disparó, revelarlo al hacer scroll o tras restauración bfcache
+  const revelarVisibles = () => {
+    const h = window.innerHeight || 800;
+    pendingTargets.forEach((el) => {
+      if (el.classList.contains("is-revealed")) return;
+      if (el.getBoundingClientRect().top < h + 120) {
+        revelarElemento(el);
+        observer.unobserve(el);
+      }
+    });
+  };
+  window.addEventListener("scroll", revelarVisibles, { passive: true });
+  window.addEventListener("pageshow", () => pendingTargets.forEach(revelarElemento));
 }
 
 function inicializarAntesDespues() {
