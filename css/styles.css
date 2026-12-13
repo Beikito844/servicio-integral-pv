@@ -1919,10 +1919,16 @@ p {
   }
 }
 
-@media (min-width: 1100px) {
-  .theme-toggle-label {
-    display: inline;
-  }
+.theme-toggle {
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  padding: 0;
+  border-radius: 12px;
+}
+
+.theme-toggle-label {
+  display: none !important;
 }
 
 /* ==========================================================================
