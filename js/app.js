@@ -204,7 +204,11 @@ function actualizarResumenCotizador() {
       ? "Financiamiento"
       : "Suministro + Instalación";
 
-  document.getElementById("summary-total").textContent = `${formatoUSD(res.rangoMin)} – ${formatoUSD(res.rangoMax)} USD${periodo}`;
+  const totalEl = document.getElementById("summary-total");
+  totalEl.textContent = `${formatoUSD(res.rangoMin)} – ${formatoUSD(res.rangoMax)} USD${periodo}`;
+  totalEl.classList.remove("is-pop");
+  void totalEl.offsetWidth;
+  totalEl.classList.add("is-pop");
 
   document.getElementById("summary-disclaimer").textContent = res.esAlquiler
     ? "Estimado mensual referencial en alquiler. Sujeto a duración del contrato e inspección."
@@ -806,6 +810,75 @@ function inicializarCookiesYAnalitica() {
   if (btnEssential) btnEssential.addEventListener("click", () => guardar("essential"));
 }
 
+function inicializarAnimaciones() {
+  // 1. Barra de progreso de lectura en el borde superior
+  let progressBar = document.querySelector(".scroll-progress-bar");
+  if (!progressBar) {
+    progressBar = document.createElement("div");
+    progressBar.className = "scroll-progress-bar";
+    progressBar.setAttribute("aria-hidden", "true");
+    document.body.prepend(progressBar);
+  }
+
+  const header = document.querySelector(".site-header");
+  const actualizarScroll = () => {
+    const scrollTop = window.scrollY || document.documentElement.scrollTop;
+    const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+    const ratio = docHeight > 0 ? Math.min(1, Math.max(0, scrollTop / docHeight)) : 0;
+    progressBar.style.transform = `scaleX(${ratio})`;
+    if (header) {
+      header.classList.toggle("is-scrolled", scrollTop > 18);
+    }
+  };
+  actualizarScroll();
+  window.addEventListener("scroll", actualizarScroll, { passive: true });
+
+  // 2. Scroll-reveal progresivo con stagger en tarjetas y secciones
+  const selectors = [
+    ".home-showcase-photo",
+    ".hub-link-card",
+    ".service-card",
+    ".package-card",
+    ".gallery-item",
+    ".before-after-banner",
+    ".testimonial-card",
+    ".faq-item",
+    ".quoter-form-card",
+    ".quoter-summary-card",
+    ".about-photo-card",
+  ];
+
+  const targets = document.querySelectorAll(selectors.join(", "));
+  if (!targets.length) return;
+
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (reducedMotion || typeof IntersectionObserver === "undefined") return;
+
+  // Asignar pequeños retardos escalonados por hermanos en la misma grilla
+  const parentCounts = new WeakMap();
+  targets.forEach((el) => {
+    const parent = el.parentElement;
+    const idx = parent ? parentCounts.get(parent) || 0 : 0;
+    if (parent) parentCounts.set(parent, idx + 1);
+    el.style.setProperty("--reveal-delay", `${Math.min(idx * 70, 280)}ms`);
+    el.classList.add("js-reveal");
+  });
+
+  const observer = new IntersectionObserver(
+    (entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add("is-revealed");
+          observer.unobserve(entry.target);
+        }
+      });
+    },
+    { threshold: 0.08, rootMargin: "0px 0px -24px 0px" }
+  );
+
+  targets.forEach((el) => observer.observe(el));
+}
+
 document.addEventListener("DOMContentLoaded", () => {
   inicializarTema();
   inicializarCookiesYAnalitica();
@@ -813,4 +886,5 @@ document.addEventListener("DOMContentLoaded", () => {
   inicializarPaquetes();
   inicializarCotizador();
   inicializarGaleria();
+  inicializarAnimaciones();
 });

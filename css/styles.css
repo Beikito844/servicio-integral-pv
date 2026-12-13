@@ -3493,6 +3493,266 @@ p {
   }
 }
 
+/* ==========================================================================
+   SISTEMA DE ANIMACIONES Y MICRO-INTERACCIONES (60fps GPU-composited)
+   ========================================================================== */
+
+/* 1. Barra de progreso de lectura superior */
+.scroll-progress-bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 2.5px;
+  z-index: 250;
+  pointer-events: none;
+  transform-origin: left center;
+  transform: scaleX(0);
+  background: var(--blue-600);
+  transition: transform 0.08s linear;
+}
+
+[data-theme="dark"] .scroll-progress-bar {
+  background: linear-gradient(90deg, #6366f1 0%, #38bdf8 60%, #22d3ee 100%);
+  box-shadow: 0 0 10px rgba(56, 189, 248, 0.7);
+}
+
+/* 2. Header flotante dinámico al hacer scroll */
+.site-header .header-inner {
+  transition: box-shadow 0.25s ease, transform 0.25s ease, background-color 0.25s ease, border-color 0.25s ease;
+}
+
+.site-header.is-scrolled .header-inner {
+  box-shadow: var(--shadow-md);
+  border-color: var(--border-strong);
+}
+
+/* 3. Aurora animada y degradado vivo en Modo Nocturno */
+@keyframes aurora-breathe {
+  0%, 100% {
+    background-position: 50% 0%, 75% 30%, 0 0, 0 0;
+  }
+  50% {
+    background-position: 42% 12%, 82% 20%, 0 0, 0 0;
+  }
+}
+
+@keyframes gradient-shimmer {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+[data-theme="dark"] .home-hero {
+  animation: aurora-breathe 12s ease-in-out infinite;
+}
+
+[data-theme="dark"] .text-gradient {
+  background: linear-gradient(95deg, #818cf8 0%, #38bdf8 50%, #a5b4fc 100%);
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: gradient-shimmer 6s ease-in-out infinite;
+}
+
+/* 4. Entrada coreografiada del Hero */
+@keyframes hero-enter {
+  0% {
+    opacity: 0;
+    transform: translateY(18px);
+    filter: blur(4px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+    filter: blur(0);
+  }
+}
+
+.home-pill-kicker {
+  animation: hero-enter 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.home-title {
+  animation: hero-enter 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.08s both;
+}
+
+.home-lead {
+  animation: hero-enter 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.16s both;
+}
+
+.home-cta-row {
+  animation: hero-enter 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.24s both;
+}
+
+.home-trust-note {
+  animation: hero-enter 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.32s both;
+}
+
+.page-hero h1 {
+  animation: hero-enter 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.page-hero p {
+  animation: hero-enter 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.1s both;
+}
+
+/* 5. Scroll-Reveal progresivo (activado por IntersectionObserver en js/app.js) */
+.js-reveal {
+  opacity: 0;
+  transform: translateY(22px) scale(0.985);
+  transition:
+    opacity 0.6s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+  transition-delay: var(--reveal-delay, 0ms);
+  will-change: opacity, transform;
+}
+
+.js-reveal.is-revealed {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+/* 6. Destello elegante (Shine Sweep) en botones principales */
+.btn-hero-apple,
+.btn-whatsapp {
+  position: relative;
+  overflow: hidden;
+}
+
+.btn-hero-apple::after,
+.btn-whatsapp::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -120%;
+  width: 65%;
+  height: 100%;
+  background: linear-gradient(
+    110deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.28) 50%,
+    transparent 100%
+  );
+  transform: skewX(-20deg);
+  transition: left 0.55s ease;
+  pointer-events: none;
+}
+
+.btn-hero-apple:hover::after,
+.btn-whatsapp:hover::after {
+  left: 140%;
+}
+
+/* 7. Zoom suave en fotos y elevación fluida en tarjetas */
+.home-showcase-photo img,
+.gallery-thumb,
+.about-photo-card img {
+  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.home-showcase-photo:hover img,
+.gallery-item:hover .gallery-thumb,
+.about-photo-card:hover img {
+  transform: scale(1.035);
+}
+
+.service-card,
+.package-card,
+.testimonial-card,
+.hub-link-card {
+  transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.26s ease, border-color 0.26s ease;
+}
+
+.package-card:hover,
+.testimonial-card:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--shadow-md);
+  border-color: var(--border-strong);
+}
+
+/* 8. Rotación suave del botón de modo claro/nocturno */
+@keyframes icon-spin-in {
+  0% {
+    transform: rotate(-70deg) scale(0.6);
+    opacity: 0;
+  }
+  100% {
+    transform: rotate(0deg) scale(1);
+    opacity: 1;
+  }
+}
+
+.theme-toggle svg {
+  animation: icon-spin-in 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* 9. Pop táctil al actualizar el total del cotizador */
+@keyframes total-pop {
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.045);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.summary-total-amount.is-pop {
+  animation: total-pop 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* 10. Apertura suave del acordeón FAQ */
+@keyframes faq-slide {
+  0% {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.faq-item[open] .faq-answer {
+  animation: faq-slide 0.25s ease;
+}
+
+/* 11. Pulso sutil de los botones flotantes */
+.floating-contact-stack a {
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease, background-color 0.18s ease;
+}
+
+.floating-contact-stack a:hover {
+  transform: translateY(-3px) scale(1.03);
+}
+
+/* Respetar preferencia del sistema de movimiento reducido */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+
+  .js-reveal {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}
+
+
 
 
 
