@@ -20,10 +20,10 @@
       } catch (e) {}
     })();
   </script>
-  <link rel="stylesheet" href="css/styles.css?v=20261213m" />
+  <link rel="stylesheet" href="css/styles.css?v=20261213n" />
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script defer src="js/supabase-config.js?v=20261213m"></script>
-  <script defer src="js/portal.js?v=20261213m"></script>
+  <script defer src="js/supabase-config.js?v=20261213n"></script>
+  <script defer src="js/portal.js?v=20261213n"></script>
 </head>
 <body class="portal-page">
   <!-- Header -->
@@ -91,59 +91,43 @@
            Vista 1: Iniciar Sesión / Registrarse
            ================================================================= -->
       <section id="auth-section" class="auth-shell">
-        <!-- Panel visual de marca (PC / Tablet grande) -->
-        <aside class="auth-showcase" aria-label="Beneficios del portal">
+        <!-- Panel visual con logo animado orbital (PC / Tablet grande) -->
+        <aside class="auth-showcase" aria-label="Identidad Servicio Integral PV C.A.">
           <div class="auth-showcase-bg" aria-hidden="true"></div>
-          <div class="auth-showcase-content">
-            <div class="auth-showcase-top">
-              <span class="auth-showcase-pill">
-                <span class="pill-dot" aria-hidden="true"></span>
-                Portal Privado · Caracas
-              </span>
-              <div class="auth-showcase-brand">
-                <img src="assets/logo.png" alt="Escudo Servicio Integral PV C.A." width="44" height="44" />
-                <div>
-                  <strong>Servicio Integral PV C.A.</strong>
-                  <span>Seguridad Electrónica</span>
-                </div>
+          <div class="auth-showcase-content auth-showcase-centered">
+            <span class="auth-showcase-pill">
+              <span class="pill-dot" aria-hidden="true"></span>
+              Portal Privado · Caracas
+            </span>
+
+            <div class="auth-orbit-stage" aria-hidden="true">
+              <div class="auth-orbit-glow"></div>
+              <div class="auth-orbit-sweep"></div>
+              <div class="auth-orbit-pulse"></div>
+              <div class="auth-orbit-pulse is-delayed"></div>
+
+              <div class="auth-orbit-ring auth-orbit-ring-outer">
+                <span class="orbit-node orbit-node-a"></span>
+                <span class="orbit-node orbit-node-b"></span>
               </div>
-              <h2>Control total de tu <span class="text-gradient">seguridad</span> en un solo lugar.</h2>
-              <p>Consulta el estado de tus sistemas instalados, historial de presupuestos y fechas de mantenimiento preventivo desde cualquier dispositivo.</p>
+
+              <div class="auth-orbit-ring auth-orbit-ring-inner">
+                <span class="orbit-node orbit-node-c"></span>
+              </div>
+
+              <div class="auth-logo-medallion">
+                <img src="assets/logo.png" alt="Escudo Servicio Integral PV C.A." width="102" height="102" />
+              </div>
             </div>
 
-            <ul class="auth-perks">
-              <li>
-                <span class="auth-perk-icon" aria-hidden="true">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-                </span>
-                <div>
-                  <strong>Equipos, seriales y garantías</strong>
-                  <span>Registro técnico de cada cámara, grabador y respaldo UPS.</span>
-                </div>
-              </li>
-              <li>
-                <span class="auth-perk-icon" aria-hidden="true">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
-                </span>
-                <div>
-                  <strong>Tus cotizaciones guardadas</strong>
-                  <span>Revisa tus presupuestos en alquiler, financiamiento o instalación.</span>
-                </div>
-              </li>
-              <li>
-                <span class="auth-perk-icon" aria-hidden="true">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
-                </span>
-                <div>
-                  <strong>Soporte técnico prioritario</strong>
-                  <span>Solicita visitas, configuraciones de app o mantenimiento directo.</span>
-                </div>
-              </li>
-            </ul>
+            <div class="auth-brand-caption">
+              <h2>Servicio Integral PV C.A.</h2>
+              <p>Seguridad Electrónica · Monitoreo 24/7</p>
+            </div>
 
             <div class="auth-showcase-foot">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-              <span>Acceso protegido · Clientes y equipo técnico</span>
+              <span>Conexión segura cifrada · Servidores activos</span>
             </div>
           </div>
         </aside>
