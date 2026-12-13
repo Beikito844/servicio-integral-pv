@@ -258,6 +258,8 @@ function inicializarPaquetes() {
 }
 
 function inicializarCotizador() {
+  if (!document.getElementById("camera-slider")) return;
+
   // Grupos de botones de selección única
   document.querySelectorAll("[data-choice-group]").forEach((group) => {
     const field = group.dataset.choiceGroup;
@@ -638,6 +640,9 @@ function inicializarMenuMovil() {
 }
 
 function inicializarGaleria() {
+  const lightbox = document.getElementById("lightbox");
+  if (!lightbox) return;
+
   const filters = document.querySelectorAll(".filter-btn");
   const items = document.querySelectorAll(".gallery-item");
 
@@ -655,7 +660,6 @@ function inicializarGaleria() {
   });
 
   // Lightbox
-  const lightbox = document.getElementById("lightbox");
   const lbImg = document.getElementById("lightbox-img");
   const lbTitle = document.getElementById("lightbox-title");
   const lbSub = document.getElementById("lightbox-sub");
