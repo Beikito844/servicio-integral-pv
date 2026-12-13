@@ -3990,6 +3990,241 @@ p {
   display: none !important;
 }
 
+/* ==========================================================================
+   PULIDO FINAL: Identidad Azul Eléctrico → Cian, Franja Marcas, Bento y Pasos
+   ========================================================================== */
+
+/* 1. Modo Nocturno 100% alineado al escudo: Azul Eléctrico -> Cian */
+[data-theme="dark"] {
+  --blue-600: #3b82f6;
+  --blue-700: #60a5fa;
+  --blue-50: rgba(59, 130, 246, 0.16);
+  --tech-accent: #38bdf8;
+  --tech-accent-soft: rgba(56, 189, 248, 0.14);
+  --border-strong: rgba(56, 189, 248, 0.36);
+}
+
+[data-theme="dark"] .home-hero {
+  background-image:
+    radial-gradient(ellipse 68% 55% at 50% 8%, rgba(37, 99, 235, 0.24), transparent 70%),
+    radial-gradient(ellipse 52% 45% at 75% 32%, rgba(56, 189, 248, 0.16), transparent 68%),
+    linear-gradient(to right, rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+}
+
+[data-theme="dark"] .page-hero {
+  background-image:
+    radial-gradient(ellipse 60% 70% at 20% 0%, rgba(37, 99, 235, 0.2), transparent 70%),
+    radial-gradient(ellipse 50% 60% at 85% 20%, rgba(56, 189, 248, 0.13), transparent 70%);
+}
+
+[data-theme="dark"] .text-gradient {
+  background: linear-gradient(95deg, #60a5fa 0%, #38bdf8 50%, #93c5fd 100%);
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+[data-theme="dark"] .home-pill-kicker {
+  background: rgba(37, 99, 235, 0.18);
+  color: #bfdbfe;
+  border-color: rgba(56, 189, 248, 0.34);
+}
+
+[data-theme="dark"] .nav-link::after,
+[data-theme="dark"] .scroll-progress-bar,
+[data-theme="dark"] .package-badge,
+[data-theme="dark"] .camera-count-badge,
+[data-theme="dark"] .filter-btn.is-active {
+  background: linear-gradient(90deg, #2563eb 0%, #38bdf8 100%);
+}
+
+[data-theme="dark"] .hub-arrow {
+  background: rgba(59, 130, 246, 0.16);
+  color: #93c5fd;
+}
+
+[data-theme="dark"] .home-showcase-photo {
+  border-color: rgba(56, 189, 248, 0.28);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65), 0 0 40px rgba(37, 99, 235, 0.16);
+}
+
+/* 2. Espaciado cómodo del menú en laptops medianas (900px–1140px) */
+@media (min-width: 900px) and (max-width: 1140px) {
+  .nav-desktop {
+    gap: 16px;
+  }
+
+  .nav-link {
+    font-size: 0.85rem;
+  }
+
+  .brand-name {
+    font-size: 0.9rem;
+  }
+}
+
+/* 3. Franja minimalista de métricas + marcas en Inicio */
+.home-trust-band {
+  padding: 0 0 64px;
+}
+
+.home-trust-card {
+  border-radius: 24px;
+  padding: 26px 24px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-light);
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+[data-theme="dark"] .home-trust-card {
+  background: rgba(255, 255, 255, 0.025);
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+.home-stats-row {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+}
+
+.home-stat-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.home-stat-item strong {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: var(--ink-900);
+  letter-spacing: -0.02em;
+}
+
+.home-stat-item span {
+  font-size: 0.84rem;
+  color: var(--ink-500);
+}
+
+.home-brands-strip {
+  padding-top: 18px;
+  border-top: 1px solid var(--border-light);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.home-brands-title {
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-500);
+}
+
+.home-brands-logos {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 18px;
+}
+
+.home-brand-word {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 0.92rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-500);
+  opacity: 0.78;
+  transition: opacity 0.2s ease, color 0.2s ease;
+}
+
+.home-brand-word:hover {
+  opacity: 1;
+  color: var(--ink-900);
+}
+
+/* 4. Tarjetas Bento destacadas en Servicios */
+.service-card.is-highlight {
+  border-color: rgba(37, 99, 235, 0.28);
+  background: linear-gradient(180deg, rgba(37, 99, 235, 0.04) 0%, var(--bg-surface) 100%);
+}
+
+[data-theme="dark"] .service-card.is-highlight {
+  border-color: rgba(56, 189, 248, 0.32);
+  background: linear-gradient(160deg, rgba(37, 99, 235, 0.12) 0%, var(--bg-surface) 65%);
+}
+
+/* 5. Borde luminoso y elevación en Paquete Destacado */
+.package-card.is-featured {
+  border-width: 1.5px;
+  border-color: var(--blue-600);
+  box-shadow: 0 18px 44px rgba(37, 99, 235, 0.14);
+}
+
+[data-theme="dark"] .package-card.is-featured {
+  border-color: rgba(56, 189, 248, 0.55);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55), 0 0 32px rgba(37, 99, 235, 0.24);
+}
+
+@media (min-width: 900px) {
+  .home-stats-row {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 24px;
+  }
+
+  .home-trust-card {
+    padding: 28px 34px;
+  }
+
+  .package-card.is-featured {
+    transform: translateY(-6px);
+  }
+
+  .package-card.is-featured:hover {
+    transform: translateY(-10px);
+  }
+}
+
+/* 6. Pasos numerados estilo configurador moderno en Cotizador */
+.quoter-form-card .form-group + .form-group {
+  padding-top: 18px;
+  border-top: 1px solid var(--border-light);
+}
+
+.step-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--blue-50);
+  color: var(--blue-600);
+  font-size: 0.78rem;
+  font-weight: 800;
+  margin-right: 8px;
+  flex-shrink: 0;
+}
+
+[data-theme="dark"] .step-badge {
+  background: rgba(59, 130, 246, 0.2);
+  color: #38bdf8;
+}
+
+.form-label-main {
+  display: inline-flex;
+  align-items: center;
+}
+
+
 
 
 

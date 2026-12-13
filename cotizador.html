@@ -21,10 +21,10 @@
       } catch (e) {}
     })();
   </script>
-  <link rel="stylesheet" href="css/styles.css?v=20261213i" />
+  <link rel="stylesheet" href="css/styles.css?v=20261213j" />
   <script defer src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script defer src="js/supabase-config.js?v=20261213i"></script>
+  <script defer src="js/supabase-config.js?v=20261213j"></script>
 </head>
 <body>
   <header class="site-header">
@@ -91,7 +91,7 @@
         <div class="quoter-layout">
           <div class="quoter-form-card">
             <div class="form-group">
-              <div class="form-label"><span>1. Modalidad del servicio</span></div>
+              <div class="form-label"><span class="form-label-main"><span class="step-badge">1</span>Modalidad del servicio</span></div>
               <div class="option-grid option-grid-3" data-choice-group="modalidad">
                 <button type="button" class="choice-btn is-active" data-value="alquiler" aria-pressed="true">
                   <strong>Alquiler Mensual</strong>
@@ -109,7 +109,7 @@
             </div>
 
             <div class="form-group">
-              <div class="form-label"><span>2. Tipo de inmueble</span></div>
+              <div class="form-label"><span class="form-label-main"><span class="step-badge">2</span>Tipo de inmueble</span></div>
               <div class="option-grid option-grid-3" data-choice-group="inmueble">
                 <button type="button" class="choice-btn is-active" data-value="casa" aria-pressed="true">
                   <strong>Casa / Apto</strong>
@@ -128,7 +128,7 @@
 
             <div class="form-group">
               <div class="form-label">
-                <label for="camera-slider">3. Cantidad aproximada de cámaras</label>
+                <label for="camera-slider" class="form-label-main"><span class="step-badge">3</span>Cantidad aproximada de cámaras</label>
                 <span class="form-hint">De 2 hasta 32 cámaras</span>
               </div>
               <div class="camera-control">
@@ -140,7 +140,7 @@
             </div>
 
             <div class="form-group">
-              <div class="form-label"><span>4. Tecnología de cámaras</span></div>
+              <div class="form-label"><span class="form-label-main"><span class="step-badge">4</span>Tecnología de cámaras</span></div>
               <div class="option-grid option-grid-3" data-choice-group="tecnologia">
                 <button type="button" class="choice-btn is-active" data-value="hd" aria-pressed="true">
                   <strong>Analógica HD</strong>
@@ -158,7 +158,7 @@
             </div>
 
             <div class="form-group">
-              <div class="form-label"><span>5. Ubicación de las cámaras</span></div>
+              <div class="form-label"><span class="form-label-main"><span class="step-badge">5</span>Ubicación de las cámaras</span></div>
               <div class="option-grid option-grid-3" data-choice-group="ubicacion">
                 <button type="button" class="choice-btn" data-value="interior" aria-pressed="false">
                   <strong>Solo Interior</strong>
@@ -177,7 +177,7 @@
 
             <div class="form-group">
               <div class="form-label">
-                <span>6. Días de grabación deseados</span>
+                <span class="form-label-main"><span class="step-badge">6</span>Días de grabación deseados</span>
                 <span class="form-hint">Calcula el disco duro</span>
               </div>
               <div class="option-grid option-grid-3" data-choice-group="dias">
@@ -198,7 +198,7 @@
 
             <div class="form-group">
               <div class="form-label">
-                <span>7. Adicionales opcionales</span>
+                <span class="form-label-main"><span class="step-badge">7</span>Adicionales opcionales</span>
                 <span class="form-hint">Marca si deseas integrarlos</span>
               </div>
               <div class="extras-grid">
@@ -219,7 +219,7 @@
 
             <div class="form-group">
               <div class="form-label">
-                <label for="input-zona">8. Zona en Caracas (opcional)</label>
+                <label for="input-zona" class="form-label-main"><span class="step-badge">8</span>Zona en Caracas (opcional)</label>
               </div>
               <input id="input-zona" type="text" class="text-input" placeholder="Ej. Chacao, El Cafetal, Las Mercedes, Catia, Baruta..." autocomplete="address-level2" />
             </div>
@@ -282,6 +282,6 @@
     </div>
   </footer>
 
-  <script src="js/app.js?v=20261213i"></script>
+  <script src="js/app.js?v=20261213j"></script>
 </body>
 </html>

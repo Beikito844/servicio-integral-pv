@@ -837,6 +837,7 @@ function inicializarAnimaciones() {
   const selectors = [
     ".home-showcase-photo",
     ".hub-link-card",
+    ".home-trust-card",
     ".service-card",
     ".process-step",
     ".package-card",
