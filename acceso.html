@@ -20,17 +20,17 @@
       } catch (e) {}
     })();
   </script>
-  <link rel="stylesheet" href="css/styles.css?v=20261213l" />
+  <link rel="stylesheet" href="css/styles.css?v=20261213m" />
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script defer src="js/supabase-config.js?v=20261213l"></script>
-  <script defer src="js/portal.js?v=20261213l"></script>
+  <script defer src="js/supabase-config.js?v=20261213m"></script>
+  <script defer src="js/portal.js?v=20261213m"></script>
 </head>
-<body>
+<body class="portal-page">
   <!-- Header -->
   <header class="site-header">
     <div class="container header-inner">
       <a href="index.html" class="brand" aria-label="Volver al inicio de Servicio Integral PV C.A.">
-        <img src="assets/logo.png" alt="Logo Servicio Integral PV C.A." class="brand-logo" width="44" height="44" />
+        <img src="assets/logo.png" alt="Logo Servicio Integral PV C.A." class="brand-logo" width="40" height="40" />
         <div class="brand-text">
           <span class="brand-name">Servicio Integral PV C.A.</span>
           <span class="brand-sub">Portal de Clientes y Gestión</span>
@@ -63,7 +63,10 @@
           <span class="theme-toggle-label">Nocturno</span>
         </button>
 
-        <a href="index.html" class="btn btn-outline btn-sm">← Volver a la web</a>
+        <a href="index.html" class="btn btn-outline btn-sm btn-pill portal-back-btn">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+          <span>Inicio</span>
+        </a>
       </div>
     </div>
   </header>
@@ -87,12 +90,73 @@
       <!-- =================================================================
            Vista 1: Iniciar Sesión / Registrarse
            ================================================================= -->
-      <section id="auth-section" class="auth-wrap">
+      <section id="auth-section" class="auth-shell">
+        <!-- Panel visual de marca (PC / Tablet grande) -->
+        <aside class="auth-showcase" aria-label="Beneficios del portal">
+          <div class="auth-showcase-bg" aria-hidden="true"></div>
+          <div class="auth-showcase-content">
+            <div class="auth-showcase-top">
+              <span class="auth-showcase-pill">
+                <span class="pill-dot" aria-hidden="true"></span>
+                Portal Privado · Caracas
+              </span>
+              <div class="auth-showcase-brand">
+                <img src="assets/logo.png" alt="Escudo Servicio Integral PV C.A." width="44" height="44" />
+                <div>
+                  <strong>Servicio Integral PV C.A.</strong>
+                  <span>Seguridad Electrónica</span>
+                </div>
+              </div>
+              <h2>Control total de tu <span class="text-gradient">seguridad</span> en un solo lugar.</h2>
+              <p>Consulta el estado de tus sistemas instalados, historial de presupuestos y fechas de mantenimiento preventivo desde cualquier dispositivo.</p>
+            </div>
+
+            <ul class="auth-perks">
+              <li>
+                <span class="auth-perk-icon" aria-hidden="true">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                </span>
+                <div>
+                  <strong>Equipos, seriales y garantías</strong>
+                  <span>Registro técnico de cada cámara, grabador y respaldo UPS.</span>
+                </div>
+              </li>
+              <li>
+                <span class="auth-perk-icon" aria-hidden="true">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                </span>
+                <div>
+                  <strong>Tus cotizaciones guardadas</strong>
+                  <span>Revisa tus presupuestos en alquiler, financiamiento o instalación.</span>
+                </div>
+              </li>
+              <li>
+                <span class="auth-perk-icon" aria-hidden="true">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+                </span>
+                <div>
+                  <strong>Soporte técnico prioritario</strong>
+                  <span>Solicita visitas, configuraciones de app o mantenimiento directo.</span>
+                </div>
+              </li>
+            </ul>
+
+            <div class="auth-showcase-foot">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+              <span>Acceso protegido · Clientes y equipo técnico</span>
+            </div>
+          </div>
+        </aside>
+
+        <!-- Tarjeta de formulario -->
         <div class="auth-card">
           <div class="auth-header">
-            <span class="section-eyebrow">Acceso seguro</span>
-            <h1>Portal Servicio Integral PV</h1>
-            <p>Consulta tus cotizaciones, equipos instalados, garantías y mantenimientos.</p>
+            <div class="auth-mobile-emblem" aria-hidden="true">
+              <img src="assets/logo.png" alt="" width="34" height="34" />
+            </div>
+            <span class="auth-kicker">Acceso seguro</span>
+            <h1>Bienvenido al Portal</h1>
+            <p>Ingresa con tu cuenta o regístrate en segundos como cliente.</p>
           </div>
 
           <div class="auth-tabs" role="tablist" aria-label="Tipo de acceso">
@@ -110,13 +174,21 @@
           <form id="login-form" class="portal-form">
             <div class="form-group">
               <label class="form-label" for="login-email">Correo electrónico</label>
-              <input id="login-email" type="email" class="text-input" placeholder="ejemplo@correo.com" required autocomplete="email" />
+              <div class="input-icon-wrap">
+                <span class="input-leading-icon" aria-hidden="true">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+                </span>
+                <input id="login-email" type="email" class="text-input has-leading-icon" placeholder="ejemplo@correo.com" required autocomplete="email" />
+              </div>
             </div>
 
             <div class="form-group">
               <label class="form-label" for="login-password">Contraseña</label>
-              <div class="password-field">
-                <input id="login-password" type="password" class="text-input" placeholder="Tu contraseña" required autocomplete="current-password" />
+              <div class="password-field input-icon-wrap">
+                <span class="input-leading-icon" aria-hidden="true">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                </span>
+                <input id="login-password" type="password" class="text-input has-leading-icon" placeholder="Tu contraseña" required autocomplete="current-password" />
                 <button type="button" class="password-toggle" data-toggle-password="login-password" aria-label="Mostrar contraseña" aria-pressed="false" title="Mostrar contraseña">
                   <svg class="icon-eye" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
                   <svg class="icon-eye-off" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
@@ -124,12 +196,13 @@
               </div>
             </div>
 
-            <button id="btn-login-submit" type="submit" class="btn btn-primary hero-btn-primary btn-full">
-              Entrar al portal
+            <button id="btn-login-submit" type="submit" class="btn btn-pill btn-hero-apple btn-full auth-submit-btn">
+              <span>Entrar al portal</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
             </button>
 
             <button id="btn-forgot-password" type="button" class="link-btn">
-              ¿Olvidaste tu contraseña? Enviar enlace de recuperación
+              ¿Olvidaste tu contraseña? Recuperar acceso
             </button>
           </form>
 
@@ -137,23 +210,41 @@
           <form id="register-form" class="portal-form is-hidden">
             <div class="form-group">
               <label class="form-label" for="reg-name">Nombre y apellido</label>
-              <input id="reg-name" type="text" class="text-input" placeholder="Ej. Carlos Mendoza" required autocomplete="name" />
+              <div class="input-icon-wrap">
+                <span class="input-leading-icon" aria-hidden="true">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                </span>
+                <input id="reg-name" type="text" class="text-input has-leading-icon" placeholder="Ej. Carlos Mendoza" required autocomplete="name" />
+              </div>
             </div>
 
             <div class="form-group">
               <label class="form-label" for="reg-phone">Teléfono / WhatsApp</label>
-              <input id="reg-phone" type="tel" class="text-input" placeholder="Ej. 0414-000-0000" required autocomplete="tel" />
+              <div class="input-icon-wrap">
+                <span class="input-leading-icon" aria-hidden="true">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
+                </span>
+                <input id="reg-phone" type="tel" class="text-input has-leading-icon" placeholder="Ej. 0414-000-0000" required autocomplete="tel" />
+              </div>
             </div>
 
             <div class="form-group">
               <label class="form-label" for="reg-email">Correo electrónico</label>
-              <input id="reg-email" type="email" class="text-input" placeholder="ejemplo@correo.com" required autocomplete="email" />
+              <div class="input-icon-wrap">
+                <span class="input-leading-icon" aria-hidden="true">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+                </span>
+                <input id="reg-email" type="email" class="text-input has-leading-icon" placeholder="ejemplo@correo.com" required autocomplete="email" />
+              </div>
             </div>
 
             <div class="form-group">
               <label class="form-label" for="reg-password">Contraseña (mínimo 6 caracteres)</label>
-              <div class="password-field">
-                <input id="reg-password" type="password" class="text-input" placeholder="Crea una contraseña segura" minlength="6" required autocomplete="new-password" />
+              <div class="password-field input-icon-wrap">
+                <span class="input-leading-icon" aria-hidden="true">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                </span>
+                <input id="reg-password" type="password" class="text-input has-leading-icon" placeholder="Crea una contraseña segura" minlength="6" required autocomplete="new-password" />
                 <button type="button" class="password-toggle" data-toggle-password="reg-password" aria-label="Mostrar contraseña" aria-pressed="false" title="Mostrar contraseña">
                   <svg class="icon-eye" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
                   <svg class="icon-eye-off" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
@@ -161,10 +252,16 @@
               </div>
             </div>
 
-            <button id="btn-register-submit" type="submit" class="btn btn-whatsapp btn-full">
-              Registrarme como cliente
+            <button id="btn-register-submit" type="submit" class="btn btn-pill btn-hero-apple btn-full auth-submit-btn">
+              <span>Crear mi cuenta</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
             </button>
           </form>
+
+          <div class="auth-security-note">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>
+            <span>Tus contraseñas se cifran de extremo a extremo.</span>
+          </div>
         </div>
       </section>
 
