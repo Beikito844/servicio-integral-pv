@@ -3975,6 +3975,22 @@ p {
   }
 }
 
+/* Botón flotante de WhatsApp minimalista (solo ícono circular) */
+.floating-contact-stack .wa-float {
+  width: 54px;
+  height: 54px;
+  padding: 0;
+  gap: 0;
+  border-radius: 50%;
+  justify-content: center;
+  align-items: center;
+}
+
+.wa-float-label {
+  display: none !important;
+}
+
+
 
 
 
