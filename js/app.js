@@ -838,6 +838,7 @@ function inicializarAnimaciones() {
     ".home-showcase-photo",
     ".hub-link-card",
     ".service-card",
+    ".process-step",
     ".package-card",
     ".gallery-item",
     ".before-after-banner",
@@ -879,6 +880,84 @@ function inicializarAnimaciones() {
   targets.forEach((el) => observer.observe(el));
 }
 
+function inicializarAntesDespues() {
+  const slider = document.getElementById("ba-slider");
+  const range = document.getElementById("ba-range");
+  if (!slider || !range) return;
+
+  const actualizarPosicion = (val) => {
+    slider.style.setProperty("--ba-pos", `${val}%`);
+  };
+
+  range.addEventListener("input", (e) => actualizarPosicion(e.target.value));
+  actualizarPosicion(range.value);
+}
+
+function inicializarFormularioInspeccion() {
+  const form = document.getElementById("inspection-form");
+  if (!form) return;
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const nombre = document.getElementById("insp-nombre").value.trim();
+    const telefono = document.getElementById("insp-telefono").value.trim();
+    const zona = document.getElementById("insp-zona").value.trim();
+    const tipo = document.getElementById("insp-tipo").value;
+    const horario = document.getElementById("insp-horario").value;
+    const fb = document.getElementById("inspection-feedback");
+
+    // Guardar en Supabase (si está conectado) para verlo en el Panel Admin
+    try {
+      if (typeof getSupabaseClient === "function") {
+        const sb = getSupabaseClient();
+        if (sb) {
+          let userId = null;
+          const { data } = await sb.auth.getSession();
+          if (data?.session?.user) userId = data.session.user.id;
+          await sb.from("cotizaciones").insert({
+            user_id: userId,
+            cliente_nombre: nombre,
+            cliente_telefono: telefono,
+            modalidad: "Inspección Técnica",
+            inmueble: tipo,
+            camaras: 0,
+            tecnologia: "Por evaluar en sitio",
+            ubicacion: "Por evaluar",
+            dias_grabacion: 15,
+            grabador: "Por recomendar",
+            disco_tb: 0,
+            extras: `Horario: ${horario}`,
+            zona,
+            rango_min: 0,
+            rango_max: 0,
+            origen: "inspeccion",
+          });
+        }
+      }
+    } catch {
+      // No bloquear WhatsApp si falla la red
+    }
+
+    const msg = [
+      `Hola ${NEGOCIO_CONFIG.nombre}, deseo agendar una inspección técnica en Caracas:`,
+      ``,
+      `• Nombre: ${nombre}`,
+      `• Teléfono: ${telefono}`,
+      `• Zona: ${zona}`,
+      `• Tipo de espacio: ${tipo}`,
+      `• Horario preferido: ${horario}`,
+    ].join("\n");
+
+    if (fb) {
+      fb.textContent = "¡Solicitud registrada! Abriendo WhatsApp para confirmar la visita...";
+      fb.className = "portal-alert portal-alert-success";
+    }
+
+    window.open(construirEnlaceWhatsApp(msg), "_blank", "noopener,noreferrer");
+    form.reset();
+  });
+}
+
 document.addEventListener("DOMContentLoaded", () => {
   inicializarTema();
   inicializarCookiesYAnalitica();
@@ -886,5 +965,7 @@ document.addEventListener("DOMContentLoaded", () => {
   inicializarPaquetes();
   inicializarCotizador();
   inicializarGaleria();
+  inicializarAntesDespues();
+  inicializarFormularioInspeccion();
   inicializarAnimaciones();
 });

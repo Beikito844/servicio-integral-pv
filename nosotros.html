@@ -21,7 +21,9 @@
       } catch (e) {}
     })();
   </script>
-  <link rel="stylesheet" href="css/styles.css?v=20261213d" />
+  <link rel="stylesheet" href="css/styles.css?v=20261213e" />
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script defer src="js/supabase-config.js?v=20261213e"></script>
 </head>
 <body>
   <header class="site-header">
@@ -109,15 +111,9 @@
           </ul>
 
           <div class="hero-cta-group" style="margin-bottom: 0;">
-            <a href="https://wa.me/584141184141?text=Hola%20Pedro%20(Servicio%20Integral%20PV%20C.A.)%2C%20quisiera%20coordinar%20una%20inspecci%C3%B3n%20t%C3%A9cnica." target="_blank" rel="noopener noreferrer" class="btn btn-whatsapp">
-              Coordinar inspección técnica
-            </a>
-            <a href="tel:+584141184141" class="btn btn-outline">
-              Llamar: 0414-118-4141
-            </a>
-            <a href="https://www.instagram.com/serviciointegralpv_ccs/" target="_blank" rel="noopener noreferrer" class="btn btn-outline">
-              Instagram @serviciointegralpv_ccs
-            </a>
+            <a href="#inspeccion" class="btn btn-pill btn-hero-apple">Agendar inspección técnica</a>
+            <a href="tel:+584141184141" class="btn btn-pill btn-hero-soft">Llamar: 0414-118-4141</a>
+            <a href="https://www.instagram.com/serviciointegralpv_ccs/" target="_blank" rel="noopener noreferrer" class="btn btn-pill btn-hero-soft">@serviciointegralpv_ccs</a>
           </div>
 
           <div class="brands-row">
@@ -128,6 +124,74 @@
             <span class="brand-chip">EZVIZ</span>
           </div>
         </div>
+      </div>
+    </section>
+
+    <!-- Agendar Inspección Técnica + Zonas de Cobertura -->
+    <section id="inspeccion" class="section section-subtle">
+      <div class="container inspection-grid">
+        <div>
+          <span class="section-eyebrow">Visita técnica en Caracas</span>
+          <h2 class="section-title">¿No sabes cuántas cámaras necesitas? Agenda una inspección</h2>
+          <p class="section-desc" style="margin-bottom: 22px;">
+            Déjanos tus datos básicos y coordinamos la visita de nuestro equipo técnico. Tu solicitud queda registrada en nuestro sistema y abre WhatsApp con el mensaje listo.
+          </p>
+
+          <div class="zones-box">
+            <span class="brands-label" style="display: block; margin-bottom: 10px;">Zonas de cobertura activa:</span>
+            <div class="zones-chips">
+              <span class="brand-chip">Chacao</span>
+              <span class="brand-chip">Baruta</span>
+              <span class="brand-chip">El Hatillo</span>
+              <span class="brand-chip">Sucre</span>
+              <span class="brand-chip">Libertador</span>
+              <span class="brand-chip">Altos Mirandinos</span>
+              <span class="brand-chip">Guarenas-Guatire</span>
+              <span class="brand-chip">La Guaira</span>
+            </div>
+          </div>
+        </div>
+
+        <form id="inspection-form" class="quoter-form-card">
+          <div class="form-group">
+            <label class="form-label" for="insp-nombre">Tu nombre</label>
+            <input id="insp-nombre" type="text" class="text-input" placeholder="Ej. Carlos Mendoza" required autocomplete="name" />
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="insp-telefono">Teléfono / WhatsApp</label>
+            <input id="insp-telefono" type="tel" class="text-input" placeholder="Ej. 0414-000-0000" required autocomplete="tel" />
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="insp-zona">Zona en Caracas</label>
+            <input id="insp-zona" type="text" class="text-input" placeholder="Ej. Chacao, El Cafetal, Las Mercedes..." required />
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="insp-tipo">Tipo de espacio</label>
+            <select id="insp-tipo" class="text-input">
+              <option value="Casa / Apartamento">Casa / Apartamento</option>
+              <option value="Local Comercial / Oficina">Local Comercial / Oficina</option>
+              <option value="Condominio / Edificio">Condominio / Edificio</option>
+              <option value="Galpón / Estacionamiento">Galpón / Estacionamiento</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="insp-horario">Horario preferido para la visita</label>
+            <select id="insp-horario" class="text-input">
+              <option value="Mañana (8:00 am – 12:00 pm)">Mañana (8:00 am – 12:00 pm)</option>
+              <option value="Tarde (1:00 pm – 5:00 pm)">Tarde (1:00 pm – 5:00 pm)</option>
+              <option value="A convenir por WhatsApp">A convenir por WhatsApp</option>
+            </select>
+          </div>
+
+          <button id="btn-inspection-submit" type="submit" class="btn btn-whatsapp btn-full">
+            Solicitar inspección por WhatsApp
+          </button>
+          <div id="inspection-feedback" class="portal-alert is-hidden" role="status"></div>
+        </form>
       </div>
     </section>
   </main>
@@ -146,6 +210,6 @@
     </div>
   </footer>
 
-  <script src="js/app.js?v=20261213d"></script>
+  <script src="js/app.js?v=20261213e"></script>
 </body>
 </html>
