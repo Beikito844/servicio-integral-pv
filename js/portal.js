@@ -148,26 +148,275 @@ function normalizarZonaCaracas(raw) {
   return { key, label };
 }
 
-function exportarCSV(filename, headers, rows, sheetName = "Datos") {
-  // 1. Preferir archivo Excel nativo (.xlsx) con columnas separadas y anchos automáticos
-  if (typeof window.XLSX !== "undefined") {
-    const aoa = [headers, ...rows];
-    const ws = window.XLSX.utils.aoa_to_sheet(aoa);
+function obtenerEstiloEstadoExcel(estadoTexto) {
+  const norm = String(estadoTexto || "").toLowerCase();
+  if (norm.includes("cerrad") || norm.includes("activ") || norm.includes("resuelt")) {
+    return { bg: "DCFCE7", fg: "166534" }; // Verde esmeralda
+  }
+  if (norm.includes("seguimiento") || norm.includes("contactad") || norm.includes("proceso")) {
+    return { bg: "DBEAFE", fg: "1E40AF" }; // Azul cielo
+  }
+  if (norm.includes("pendiente") || norm.includes("abiert")) {
+    return { bg: "FEF3C7", fg: "92400E" }; // Ámbar alerta
+  }
+  return { bg: "E2E8F0", fg: "475569" }; // Gris descartado/neutro
+}
 
-    // Calcular ancho automático de cada columna según contenido
+function exportarCSV(filename, headers, rows, sheetName = "Datos", sections = []) {
+  // 1. Archivo Excel nativo (.xlsx) con diseño corporativo de secciones a color, bordes, cebra y semáforo de estados
+  if (typeof window.XLSX !== "undefined") {
+    const colCount = headers.length;
+    const hasSections = Array.isArray(sections) && sections.length > 0;
+    const headerRowIdx = hasSections ? 3 : 2;
+    const dataStartRow = headerRowIdx + 1;
+
+    const hoyTexto = new Date().toLocaleDateString("es-VE", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+    });
+    const tituloReporte = `SERVICIO INTEGRAL PV C.A. — ${sheetName.toUpperCase()}`;
+    const subtituloReporte = `Generado el ${hoyTexto}  ·  Registros: ${rows.length}  ·  Seguridad Electrónica · Caracas, Venezuela`;
+
+    const bordeFino = {
+      top: { style: "thin", color: { rgb: "CBD5E1" } },
+      bottom: { style: "thin", color: { rgb: "CBD5E1" } },
+      left: { style: "thin", color: { rgb: "CBD5E1" } },
+      right: { style: "thin", color: { rgb: "CBD5E1" } },
+    };
+
+    const ws = {};
+    const encode = window.XLSX.utils.encode_cell;
+    const merges = [
+      { s: { r: 0, c: 0 }, e: { r: 0, c: colCount - 1 } },
+      { s: { r: 1, c: 0 }, e: { r: 1, c: colCount - 1 } },
+    ];
+
+    // Mapa de estilo de columna por sección (para pintar cada bloque de encabezados con su color)
+    const colSectionStyle = new Array(colCount).fill(null);
+
+    // Fila 0: Banner corporativo azul marino
+    for (let c = 0; c < colCount; c += 1) {
+      ws[encode({ r: 0, c })] = {
+        v: c === 0 ? tituloReporte : "",
+        t: "s",
+        s: {
+          font: { name: "Calibri", sz: 13, bold: true, color: { rgb: "FFFFFF" } },
+          fill: { patternType: "solid", fgColor: { rgb: "0B1B32" } },
+          alignment: { horizontal: "left", vertical: "center" },
+        },
+      };
+    }
+
+    // Fila 1: Franja informativa gris azulado suave
+    for (let c = 0; c < colCount; c += 1) {
+      ws[encode({ r: 1, c })] = {
+        v: c === 0 ? subtituloReporte : "",
+        t: "s",
+        s: {
+          font: { name: "Calibri", sz: 9.5, italic: true, color: { rgb: "1E3A8A" } },
+          fill: { patternType: "solid", fgColor: { rgb: "F1F5F9" } },
+          alignment: { horizontal: "left", vertical: "center" },
+          border: { bottom: { style: "thin", color: { rgb: "CBD5E1" } } },
+        },
+      };
+    }
+
+    // Fila 2 (opcional): Barra de secciones agrupadas a color
+    if (hasSections) {
+      sections.forEach((sec) => {
+        const startC = Math.max(0, sec.start);
+        const endC = Math.min(colCount - 1, sec.end);
+        if (startC > endC) return;
+        merges.push({ s: { r: 2, c: startC }, e: { r: 2, c: endC } });
+        for (let c = startC; c <= endC; c += 1) {
+          colSectionStyle[c] = sec;
+          ws[encode({ r: 2, c })] = {
+            v: c === startC ? String(sec.title || "").toUpperCase() : "",
+            t: "s",
+            s: {
+              font: { name: "Calibri", sz: 10, bold: true, color: { rgb: "FFFFFF" } },
+              fill: { patternType: "solid", fgColor: { rgb: sec.bannerBg || "1D4ED8" } },
+              alignment: { horizontal: "center", vertical: "center" },
+              border: {
+                top: { style: "thin", color: { rgb: "0B1B32" } },
+                bottom: { style: "thin", color: { rgb: "FFFFFF" } },
+                left: { style: "medium", color: { rgb: "FFFFFF" } },
+                right: { style: "medium", color: { rgb: "FFFFFF" } },
+              },
+            },
+          };
+        }
+      });
+    }
+
+    // Fila de encabezados de columnas (combinados con el tono suave de cada sección)
+    headers.forEach((h, c) => {
+      const sec = colSectionStyle[c];
+      const hdrBg = sec ? sec.subBg || "DBEAFE" : "1D4ED8";
+      const hdrFg = sec ? sec.subFg || "1E3A8A" : "FFFFFF";
+      const hdrBottom = sec ? sec.bannerBg || "1D4ED8" : "0B1B32";
+      ws[encode({ r: headerRowIdx, c })] = {
+        v: String(h ?? ""),
+        t: "s",
+        s: {
+          font: { name: "Calibri", sz: 10.5, bold: true, color: { rgb: hdrFg } },
+          fill: { patternType: "solid", fgColor: { rgb: hdrBg } },
+          alignment: { horizontal: "center", vertical: "center", wrapText: true },
+          border: {
+            top: { style: "thin", color: { rgb: "CBD5E1" } },
+            bottom: { style: "medium", color: { rgb: hdrBottom } },
+            left: { style: "thin", color: { rgb: "CBD5E1" } },
+            right: { style: "thin", color: { rgb: "CBD5E1" } },
+          },
+        },
+      };
+    });
+
+    // Filas de datos con cebra suave, formato USD y semáforo en columna Estado
+    const estadoColIdx = headers.findIndex((h) => String(h).toLowerCase() === "estado");
+    const codigoColIdx = headers.findIndex((h) => ["id", "código"].includes(String(h).toLowerCase()));
+    const usdColIndices = new Set(
+      headers.map((h, idx) => (String(h).toLowerCase().includes("usd") ? idx : -1)).filter((i) => i >= 0)
+    );
+    const centerColIndices = new Set(
+      headers
+        .map((h, idx) =>
+          ["id", "código", "fecha", "cámaras", "disco (tb)", "estado", "fecha instalación", "garantía hasta", "próximo mantenimiento"].includes(
+            String(h).toLowerCase()
+          )
+            ? idx
+            : -1
+        )
+        .filter((i) => i >= 0)
+    );
+
+    const usdTotals = {};
+    usdColIndices.forEach((idx) => {
+      usdTotals[idx] = 0;
+    });
+
+    rows.forEach((fila, rowIdx) => {
+      const r = dataStartRow + rowIdx;
+      const zebraBg = rowIdx % 2 === 0 ? "FFFFFF" : "F8FAFC";
+
+      fila.forEach((valor, c) => {
+        const isUsd = usdColIndices.has(c) && valor !== "" && !Number.isNaN(Number(valor));
+        const isEstado = c === estadoColIdx;
+        const isCodigo = c === codigoColIdx;
+
+        if (isUsd) {
+          usdTotals[c] += Number(valor);
+        }
+
+        let cellFill = { patternType: "solid", fgColor: { rgb: zebraBg } };
+        let cellFont = { name: "Calibri", sz: 10, color: { rgb: "0F172A" } };
+        let cellAlign = {
+          horizontal: centerColIndices.has(c) ? "center" : "left",
+          vertical: "center",
+          wrapText: true,
+        };
+
+        if (isEstado) {
+          const badge = obtenerEstiloEstadoExcel(valor);
+          cellFill = { patternType: "solid", fgColor: { rgb: badge.bg } };
+          cellFont = { name: "Calibri", sz: 10, bold: true, color: { rgb: badge.fg } };
+          cellAlign.horizontal = "center";
+        } else if (isCodigo) {
+          cellFont = { name: "Calibri", sz: 10, bold: true, color: { rgb: "1E3A8A" } };
+        } else if (isUsd) {
+          cellFont = { name: "Calibri", sz: 10, bold: true, color: { rgb: "0F766E" } };
+          cellAlign.horizontal = "right";
+        }
+
+        const cellObj = {
+          v: isUsd ? Number(valor) : String(valor ?? ""),
+          t: isUsd ? "n" : "s",
+          s: {
+            font: cellFont,
+            fill: cellFill,
+            alignment: cellAlign,
+            border: bordeFino,
+          },
+        };
+        if (isUsd) {
+          cellObj.z = '"$"#,##0';
+          cellObj.s.numFmt = '"$"#,##0';
+        }
+        ws[encode({ r, c })] = cellObj;
+      });
+    });
+
+    // Fila de resumen inferior (incluye totales USD automáticos cuando aplica)
+    const footerRow = dataStartRow + rows.length;
+    const firstUsdCol = usdColIndices.size > 0 ? Math.min(...usdColIndices) : -1;
+    const footerLabelEnd = firstUsdCol > 0 ? firstUsdCol - 1 : colCount - 1;
+    merges.push({ s: { r: footerRow, c: 0 }, e: { r: footerRow, c: footerLabelEnd } });
+
+    for (let c = 0; c < colCount; c += 1) {
+      const isUsdTotalCol = usdColIndices.has(c);
+      const footerCell = {
+        v: isUsdTotalCol
+          ? usdTotals[c]
+          : c === 0
+            ? `Total de registros en este reporte: ${rows.length}`
+            : "",
+        t: isUsdTotalCol ? "n" : "s",
+        s: {
+          font: {
+            name: "Calibri",
+            sz: 10,
+            bold: true,
+            color: { rgb: isUsdTotalCol ? "0F766E" : "1E3A8A" },
+          },
+          fill: { patternType: "solid", fgColor: { rgb: isUsdTotalCol ? "CCFBF1" : "EFF6FF" } },
+          alignment: { horizontal: isUsdTotalCol ? "right" : "left", vertical: "center" },
+          border: {
+            top: { style: "medium", color: { rgb: "2563EB" } },
+            bottom: { style: "thin", color: { rgb: "93C5FD" } },
+            left: { style: "thin", color: { rgb: "CBD5E1" } },
+            right: { style: "thin", color: { rgb: "CBD5E1" } },
+          },
+        },
+      };
+      if (isUsdTotalCol) {
+        footerCell.z = '"$"#,##0';
+        footerCell.s.numFmt = '"$"#,##0';
+      }
+      ws[encode({ r: footerRow, c })] = footerCell;
+    }
+
+    // Rango de hoja, celdas combinadas, alturas de fila, anchos de columna y autofiltro
+    ws["!ref"] = window.XLSX.utils.encode_range({
+      s: { r: 0, c: 0 },
+      e: { r: footerRow, c: colCount - 1 },
+    });
+    ws["!merges"] = merges;
+    ws["!rows"] = [
+      { hpt: 30 }, // Banner corporativo
+      { hpt: 20 }, // Subtítulo
+      ...(hasSections ? [{ hpt: 22 }] : []), // Barra de secciones a color
+      { hpt: 26 }, // Encabezados de columna
+      ...rows.map(() => ({ hpt: 22 })),
+      { hpt: 24 }, // Pie resumen
+    ];
     ws["!cols"] = headers.map((header, colIdx) => {
       let maxLen = String(header ?? "").length;
       rows.forEach((fila) => {
         const len = String(fila[colIdx] ?? "").length;
         if (len > maxLen) maxLen = len;
       });
-      return { wch: Math.min(Math.max(maxLen + 3, 10), 46) };
+      if (usdColIndices.has(colIdx)) {
+        maxLen = Math.max(maxLen, String(usdTotals[colIdx] || 0).length + 4);
+      }
+      return { wch: Math.min(Math.max(maxLen + 4, 12), 44) };
     });
-
-    // Activar autofiltro en la fila de encabezados
-    if (ws["!ref"]) {
-      ws["!autofilter"] = { ref: ws["!ref"] };
-    }
+    ws["!autofilter"] = {
+      ref: window.XLSX.utils.encode_range({
+        s: { r: headerRowIdx, c: 0 },
+        e: { r: Math.max(headerRowIdx, dataStartRow + rows.length - 1), c: colCount - 1 },
+      }),
+    };
 
     const wb = window.XLSX.utils.book_new();
     window.XLSX.utils.book_append_sheet(wb, ws, sheetName.slice(0, 31));
@@ -1648,7 +1897,12 @@ function inicializarPortal() {
         q.rango_max ?? "",
         formatoEstadoTexto(q.estado),
       ]);
-      exportarCSV(`cotizaciones-sipv-${hoyStr}.xlsx`, headers, rows, "Cotizaciones");
+      const sections = [
+        { title: "Datos del Cliente", start: 0, end: 4, bannerBg: "1E3A8A", subBg: "DBEAFE", subFg: "1E3A8A" },
+        { title: "Sistema Cotizado", start: 5, end: 11, bannerBg: "2563EB", subBg: "E0F2FE", subFg: "0369A1" },
+        { title: "Estimado y Estado", start: 12, end: 14, bannerBg: "0F766E", subBg: "CCFBF1", subFg: "115E59" },
+      ];
+      exportarCSV(`cotizaciones-sipv-${hoyStr}.xlsx`, headers, rows, "Cotizaciones", sections);
       mostrarFeedbackExport(btnExportQuotes, "Excel descargado");
     });
   }
@@ -1690,7 +1944,12 @@ function inicializarPortal() {
         inst.proximo_mantenimiento || "",
         formatoEstadoTexto(inst.estado),
       ]);
-      exportarCSV(`instalaciones-sipv-${hoyStr}.xlsx`, headers, rows, "Instalaciones");
+      const sections = [
+        { title: "Datos del Cliente", start: 0, end: 4, bannerBg: "1E3A8A", subBg: "DBEAFE", subFg: "1E3A8A" },
+        { title: "Equipos y Servicio", start: 5, end: 7, bannerBg: "2563EB", subBg: "E0F2FE", subFg: "0369A1" },
+        { title: "Garantía y Mantenimiento", start: 8, end: 11, bannerBg: "0F766E", subBg: "CCFBF1", subFg: "115E59" },
+      ];
+      exportarCSV(`instalaciones-sipv-${hoyStr}.xlsx`, headers, rows, "Instalaciones", sections);
       mostrarFeedbackExport(btnExportInst, "Excel descargado");
     });
   }
