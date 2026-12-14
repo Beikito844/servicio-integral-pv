@@ -6359,10 +6359,22 @@ body.portal-page .status-select {
 }
 
 .brand-logo {
+  width: 40px;
+  height: 40px;
+  box-sizing: border-box;
   border-radius: 10px;
   object-fit: cover;
-  border: 1px solid rgba(15, 23, 42, 0.08);
+  border: 1px solid rgba(15, 23, 42, 0.14);
   background: #ffffff;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+}
+
+@media (max-width: 639px) {
+  .brand-logo {
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
+  }
 }
 
 [data-theme="dark"] .brand-logo {
