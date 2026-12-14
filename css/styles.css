@@ -6431,3 +6431,1307 @@ html.theme-switching *::before,
 html.theme-switching *::after {
   transition: none !important;
 }
+
+/* ==========================================================================
+   Calculadora de Autonomía UPS / Mini-UPS (#calculadora-ups) y Visión Nocturna
+   ========================================================================== */
+.section-alt {
+  background-color: var(--bg-subtle);
+  border-top: 1px solid var(--border-light);
+}
+
+.ups-calc-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 24px;
+  align-items: start;
+}
+
+.ups-calc-grid > * {
+  min-width: 0;
+}
+
+.ups-form-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-lg);
+  padding: 22px;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+[data-theme="dark"] .ups-form-card {
+  background: var(--bg-surface);
+  border-color: var(--border-light);
+}
+
+.ups-toggles-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+}
+
+.ups-toggle-card {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px 14px;
+  border-radius: var(--radius-sm);
+  border: 1.5px solid var(--border-light);
+  background: var(--bg-surface);
+  cursor: pointer;
+  transition: border-color 0.16s ease, background-color 0.16s ease;
+}
+
+.ups-toggle-card:hover {
+  border-color: var(--border-strong);
+  background: var(--bg-subtle);
+}
+
+.ups-toggle-card.is-checked {
+  border-color: var(--blue-600);
+  background: var(--blue-50);
+}
+
+.ups-toggle-left {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+}
+
+.ups-toggle-left input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  flex-shrink: 0;
+  accent-color: var(--blue-600);
+  cursor: pointer;
+}
+
+.ups-toggle-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.ups-toggle-copy strong {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--ink-900);
+  line-height: 1.35;
+}
+
+.ups-toggle-copy span {
+  font-size: 0.78rem;
+  color: var(--ink-500);
+  line-height: 1.4;
+}
+
+.ups-toggle-watts {
+  flex-shrink: 0;
+  font-size: 0.78rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: var(--bg-muted);
+  color: var(--ink-700);
+}
+
+.ups-toggle-card.is-checked .ups-toggle-watts {
+  background: var(--blue-600);
+  color: #ffffff;
+}
+
+[data-theme="dark"] .ups-toggle-card.is-checked .ups-toggle-watts {
+  color: #05070d;
+}
+
+.ups-models-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+}
+
+.ups-model-btn {
+  min-height: 64px;
+}
+
+[data-theme="dark"] .ups-model-btn {
+  background: rgba(15, 29, 50, 0.72);
+  border-color: var(--border-light);
+  color: var(--ink-900);
+}
+
+[data-theme="dark"] .ups-model-btn:hover {
+  border-color: var(--border-strong);
+  background: rgba(22, 38, 64, 0.92);
+}
+
+[data-theme="dark"] .ups-model-btn.is-active {
+  background: var(--blue-50);
+  border-color: var(--blue-600);
+}
+
+[data-theme="dark"] .ups-model-btn.is-active strong {
+  color: var(--blue-700);
+}
+
+.ups-result-card {
+  background: var(--navy-900);
+  color: #ffffff;
+  border-radius: var(--radius-lg);
+  padding: 26px;
+  box-shadow: var(--shadow-lg);
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+[data-theme="dark"] .ups-result-card {
+  background: linear-gradient(160deg, #0e1428 0%, #090d1a 100%);
+  border: 1px solid rgba(56, 189, 248, 0.28);
+}
+
+.ups-result-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.ups-result-kicker {
+  display: block;
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #94a3b8;
+  margin-bottom: 6px;
+}
+
+.ups-hours-value {
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 5vw, 2.75rem);
+  font-weight: 800;
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+  color: #ffffff;
+  font-variant-numeric: tabular-nums;
+}
+
+.ups-watts-pill {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  padding: 10px 14px;
+  border-radius: var(--radius-md);
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.ups-watts-pill span {
+  font-size: 0.72rem;
+  color: #cbd5e1;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.ups-watts-pill strong {
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: #38bdf8;
+  font-variant-numeric: tabular-nums;
+}
+
+.ups-bar-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ups-bar-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 0.82rem;
+  color: #cbd5e1;
+}
+
+.ups-bar-label {
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+}
+
+.ups-bar-label.is-high {
+  background: rgba(16, 185, 129, 0.18);
+  color: #34d399;
+}
+
+.ups-bar-label.is-mid {
+  background: rgba(14, 165, 233, 0.2);
+  color: #38bdf8;
+}
+
+.ups-bar-label.is-low {
+  background: rgba(245, 158, 11, 0.2);
+  color: #fbbf24;
+}
+
+.ups-bar-track {
+  width: 100%;
+  height: 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+}
+
+.ups-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.28s ease, background 0.24s ease;
+}
+
+.ups-bar-fill.is-high {
+  background: linear-gradient(90deg, #10b981 0%, #34d399 100%);
+}
+
+.ups-bar-fill.is-mid {
+  background: linear-gradient(90deg, #0ea5e9 0%, #22d3ee 100%);
+}
+
+.ups-bar-fill.is-low {
+  background: linear-gradient(90deg, #f59e0b 0%, #fbbf24 100%);
+}
+
+.ups-bar-scale {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.72rem;
+  color: #94a3b8;
+  font-variant-numeric: tabular-nums;
+}
+
+.ups-breakdown {
+  list-style: none;
+  margin: 0;
+  padding: 14px 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ups-breakdown li {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 0.86rem;
+}
+
+.ups-breakdown span {
+  color: #94a3b8;
+  flex-shrink: 0;
+}
+
+.ups-breakdown strong {
+  color: #f8fafc;
+  font-weight: 600;
+  text-align: right;
+}
+
+.ups-tip {
+  padding: 13px 15px;
+  border-radius: var(--radius-md);
+  background: rgba(56, 189, 248, 0.1);
+  border: 1px solid rgba(56, 189, 248, 0.24);
+  font-size: 0.86rem;
+  line-height: 1.55;
+  color: #e2e8f0;
+}
+
+.ups-disclaimer {
+  font-size: 0.76rem;
+  line-height: 1.5;
+  color: #94a3b8;
+}
+
+.ba-pill-night {
+  background: var(--blue-50);
+  color: var(--blue-600);
+}
+
+.ba-badge-ir {
+  background: rgba(15, 23, 42, 0.86);
+  color: #f8fafc;
+}
+
+.ba-badge-colorvu {
+  background: rgba(18, 70, 166, 0.9);
+  color: #ffffff;
+}
+
+[data-theme="dark"] .ba-badge-colorvu {
+  background: rgba(6, 182, 212, 0.92);
+  color: #05070d;
+}
+
+@media (min-width: 520px) {
+  .ups-models-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (min-width: 900px) {
+  .ups-calc-grid {
+    grid-template-columns: 1.15fr 0.85fr;
+    gap: 28px;
+  }
+
+  .ups-form-card {
+    padding: 28px;
+  }
+
+  .ups-result-card {
+    position: sticky;
+    top: calc(var(--header-h) + 20px);
+    padding: 28px;
+  }
+}
+
+@media (max-width: 639px) {
+  .ups-form-card,
+  .ups-result-card {
+    padding: 18px 16px;
+  }
+
+  .ups-watts-pill {
+    align-items: flex-start;
+  }
+
+  .ups-breakdown li {
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .ups-breakdown strong {
+    text-align: left;
+  }
+
+  #ups-wa-btn {
+    min-height: 48px;
+    font-size: 0.9rem;
+  }
+}
+
+/* ==========================================================================
+   Feature #3: Admin Reports Pro, CSV Export, Service Code & PDF Certificate
+   ========================================================================== */
+.admin-insights-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+  margin-bottom: 22px;
+}
+
+@media (min-width: 768px) {
+  .admin-insights-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.insight-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-lg);
+  padding: 18px 20px;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+[data-theme="dark"] .insight-card {
+  background: rgba(15, 29, 50, 0.72);
+  border-color: rgba(56, 189, 248, 0.16);
+}
+
+.insight-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.insight-card-title {
+  font-size: 0.96rem;
+  font-weight: 800;
+  color: var(--ink-900);
+  line-height: 1.25;
+}
+
+.insight-card-sub {
+  font-size: 0.78rem;
+  color: var(--ink-500);
+  margin-top: 2px;
+}
+
+.insight-badge {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  background: var(--blue-50);
+  color: var(--blue-600);
+  border: 1px solid rgba(18, 70, 166, 0.18);
+  white-space: nowrap;
+}
+
+.insight-badge.is-positive {
+  background: rgba(16, 185, 129, 0.13);
+  color: #059669;
+  border-color: rgba(16, 185, 129, 0.28);
+}
+
+.insight-badge-neutral {
+  background: var(--bg-subtle);
+  color: var(--ink-700);
+  border-color: var(--border-light);
+}
+
+[data-theme="dark"] .insight-badge {
+  background: rgba(6, 182, 212, 0.15);
+  color: #7dd3fc;
+  border-color: rgba(56, 189, 248, 0.28);
+}
+
+[data-theme="dark"] .insight-badge.is-positive {
+  background: rgba(16, 185, 129, 0.18);
+  color: #34d399;
+  border-color: rgba(52, 211, 153, 0.3);
+}
+
+[data-theme="dark"] .insight-badge-neutral {
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--ink-700);
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+.insight-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.insight-bar-row {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.insight-bar-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.81rem;
+}
+
+.insight-bar-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+  color: var(--ink-700);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.insight-bar-rank {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 6px;
+  font-size: 0.7rem;
+  font-weight: 800;
+  background: var(--blue-50);
+  color: var(--blue-600);
+}
+
+[data-theme="dark"] .insight-bar-rank {
+  background: rgba(6, 182, 212, 0.16);
+  color: #38bdf8;
+}
+
+.insight-bar-value {
+  font-size: 0.78rem;
+  color: var(--ink-500);
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+
+.insight-bar-value strong {
+  color: var(--ink-900);
+  font-weight: 700;
+}
+
+.insight-bar-track {
+  width: 100%;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--bg-muted);
+  overflow: hidden;
+}
+
+[data-theme="dark"] .insight-bar-track {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.insight-bar-fill {
+  display: block;
+  height: 100%;
+  min-width: 0;
+  border-radius: 999px;
+  transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.insight-bar-fill.is-pendiente {
+  background: linear-gradient(90deg, #f59e0b, #fbbf24);
+}
+
+.insight-bar-fill.is-contactado {
+  background: linear-gradient(90deg, #1246a6, #2563eb);
+}
+
+.insight-bar-fill.is-cerrado {
+  background: linear-gradient(90deg, #059669, #10b981);
+}
+
+.insight-bar-fill.is-descartado {
+  background: linear-gradient(90deg, #64748b, #94a3b8);
+}
+
+.insight-bar-fill.is-zone {
+  background: linear-gradient(90deg, var(--blue-600), #0ea5e9);
+}
+
+[data-theme="dark"] .insight-bar-fill.is-contactado {
+  background: linear-gradient(90deg, #0284c7, #38bdf8);
+}
+
+[data-theme="dark"] .insight-bar-fill.is-zone {
+  background: linear-gradient(90deg, #06b6d4, #38bdf8);
+}
+
+.insight-empty {
+  font-size: 0.84rem;
+  color: var(--ink-500);
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-subtle);
+}
+
+.portal-panel-head-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.admin-export-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-surface);
+  color: var(--ink-900);
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease, transform 0.14s ease;
+}
+
+.admin-export-btn:hover {
+  background: var(--blue-50);
+  border-color: var(--blue-600);
+  color: var(--blue-600);
+}
+
+.admin-export-btn:active {
+  transform: translateY(1px);
+}
+
+.admin-export-btn.is-exported {
+  background: rgba(16, 185, 129, 0.14);
+  border-color: rgba(16, 185, 129, 0.4);
+  color: #059669;
+}
+
+[data-theme="dark"] .admin-export-btn {
+  background: rgba(255, 255, 255, 0.05);
+  border-color: rgba(56, 189, 248, 0.24);
+  color: #e2e8f0;
+}
+
+[data-theme="dark"] .admin-export-btn:hover {
+  background: rgba(6, 182, 212, 0.16);
+  border-color: #38bdf8;
+  color: #7dd3fc;
+}
+
+[data-theme="dark"] .admin-export-btn.is-exported {
+  background: rgba(16, 185, 129, 0.18);
+  border-color: rgba(52, 211, 153, 0.42);
+  color: #34d399;
+}
+
+.code-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  background: rgba(11, 27, 50, 0.08);
+  color: var(--navy-900);
+  border: 1px solid rgba(11, 27, 50, 0.16);
+}
+
+[data-theme="dark"] .code-chip {
+  background: rgba(56, 189, 248, 0.14);
+  color: #7dd3fc;
+  border-color: rgba(56, 189, 248, 0.3);
+}
+
+.portal-item-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.btn-cert-pdf {
+  background: var(--bg-surface);
+  color: var(--navy-900);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow-sm);
+}
+
+.btn-cert-pdf:hover {
+  background: var(--blue-50);
+  border-color: var(--blue-600);
+  color: var(--blue-600);
+  box-shadow: var(--shadow-md);
+}
+
+.btn-cert-pdf:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+[data-theme="dark"] .btn-cert-pdf {
+  background: rgba(56, 189, 248, 0.1);
+  color: #e0f2fe;
+  border-color: rgba(56, 189, 248, 0.32);
+}
+
+[data-theme="dark"] .btn-cert-pdf:hover {
+  background: rgba(6, 182, 212, 0.22);
+  border-color: #38bdf8;
+  color: #ffffff;
+}
+
+@media (max-width: 639px) {
+  .portal-panel-head {
+    flex-wrap: wrap;
+  }
+
+  .portal-panel-head-actions {
+    width: 100%;
+    justify-content: flex-end;
+  }
+
+  .insight-card {
+    padding: 15px 16px;
+  }
+}
+
+/* ==========================================================================
+   FEATURE #4: Consulta de Garantía y Próximo Mantenimiento (#consulta-garantia)
+   ========================================================================== */
+.warranty-section {
+  padding-top: 24px;
+}
+
+.warranty-card {
+  position: relative;
+  border-radius: 24px;
+  padding: 36px 32px;
+  background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+  border: 1px solid var(--border-light);
+  box-shadow: var(--shadow-md);
+  overflow: hidden;
+}
+
+[data-theme="dark"] .warranty-card {
+  background:
+    radial-gradient(ellipse 70% 60% at 15% 0%, rgba(56, 189, 248, 0.14), transparent 65%),
+    radial-gradient(ellipse 65% 55% at 88% 100%, rgba(37, 99, 235, 0.16), transparent 68%),
+    linear-gradient(180deg, rgba(15, 23, 42, 0.92) 0%, rgba(9, 14, 28, 0.96) 100%);
+  border-color: rgba(56, 189, 248, 0.24);
+  box-shadow:
+    0 20px 48px rgba(0, 0, 0, 0.52),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.warranty-card-head {
+  max-width: 660px;
+  margin-bottom: 22px;
+}
+
+.warranty-title {
+  font-size: clamp(1.45rem, 2.6vw, 2rem);
+  margin-top: 8px;
+  margin-bottom: 8px;
+  color: var(--ink-900);
+}
+
+.warranty-subtitle {
+  font-size: 0.98rem;
+  color: var(--ink-700);
+  line-height: 1.55;
+}
+
+.warranty-form {
+  display: flex;
+  align-items: stretch;
+  gap: 12px;
+  max-width: 680px;
+}
+
+.warranty-input-wrap {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.warranty-input-icon {
+  position: absolute;
+  left: 16px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--blue-600);
+  pointer-events: none;
+}
+
+[data-theme="dark"] .warranty-input-icon {
+  color: var(--tech-accent);
+}
+
+.warranty-input {
+  width: 100%;
+  min-height: 50px;
+  padding: 12px 16px 12px 46px;
+  border-radius: 999px;
+  border: 1.5px solid var(--border-strong);
+  background: var(--bg-surface);
+  color: var(--ink-900);
+  font-size: 0.98rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease;
+}
+
+.warranty-input::placeholder {
+  text-transform: none;
+  font-weight: 400;
+  letter-spacing: normal;
+  color: var(--ink-500);
+}
+
+.warranty-input:focus {
+  outline: none;
+  border-color: var(--blue-600);
+  box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.14);
+}
+
+[data-theme="dark"] .warranty-input {
+  background: rgba(5, 10, 22, 0.78);
+  border-color: rgba(56, 189, 248, 0.28);
+  color: #f8fafc;
+}
+
+[data-theme="dark"] .warranty-input:focus {
+  border-color: #38bdf8;
+  box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.18);
+}
+
+.warranty-submit-btn {
+  flex: 0 0 auto;
+  min-height: 50px;
+  padding-inline: 26px;
+  white-space: nowrap;
+}
+
+.warranty-submit-btn:disabled,
+.warranty-submit-btn.is-loading {
+  opacity: 0.72;
+  cursor: wait;
+}
+
+.warranty-example-row {
+  margin-top: 14px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+}
+
+.warranty-example-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(37, 99, 235, 0.24);
+  background: var(--blue-50);
+  color: var(--blue-700);
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.18s ease, border-color 0.18s ease, transform 0.14s ease;
+}
+
+.warranty-example-chip:hover {
+  background: rgba(37, 99, 235, 0.16);
+  border-color: var(--blue-600);
+  transform: translateY(-1px);
+}
+
+[data-theme="dark"] .warranty-example-chip {
+  background: rgba(56, 189, 248, 0.12);
+  border-color: rgba(56, 189, 248, 0.34);
+  color: #7dd3fc;
+}
+
+[data-theme="dark"] .warranty-example-chip:hover {
+  background: rgba(56, 189, 248, 0.2);
+  border-color: rgba(125, 211, 252, 0.6);
+}
+
+.warranty-privacy-note {
+  font-size: 0.82rem;
+  color: var(--ink-500);
+  line-height: 1.4;
+}
+
+.warranty-result {
+  margin-top: 24px;
+  animation: warrantyFadeIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.warranty-result.is-hidden {
+  display: none;
+}
+
+@keyframes warrantyFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.warranty-result-card {
+  border-radius: 20px;
+  padding: 24px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-light);
+  box-shadow: var(--shadow-sm);
+}
+
+[data-theme="dark"] .warranty-result-card {
+  background: rgba(8, 13, 27, 0.78);
+  border-color: rgba(148, 163, 184, 0.18);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+.warranty-preview-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 14px;
+  margin-bottom: 18px;
+  border-radius: 12px;
+  background: rgba(37, 99, 235, 0.08);
+  border: 1px dashed rgba(37, 99, 235, 0.32);
+  color: var(--blue-700);
+  font-size: 0.84rem;
+  line-height: 1.45;
+}
+
+[data-theme="dark"] .warranty-preview-banner {
+  background: rgba(56, 189, 248, 0.1);
+  border-color: rgba(56, 189, 248, 0.36);
+  color: #bae6fd;
+}
+
+.warranty-preview-dot {
+  flex: 0 0 8px;
+  width: 8px;
+  height: 8px;
+  margin-top: 6px;
+  border-radius: 50%;
+  background: var(--blue-600);
+}
+
+[data-theme="dark"] .warranty-preview-dot {
+  background: #38bdf8;
+  box-shadow: 0 0 10px rgba(56, 189, 248, 0.75);
+}
+
+.warranty-result-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+  margin-bottom: 18px;
+}
+
+.warranty-code-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.warranty-code-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 13px;
+  border-radius: 999px;
+  background: var(--navy-900);
+  color: #ffffff;
+  font-family: var(--font-display);
+  font-size: 0.86rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+[data-theme="dark"] .warranty-code-badge {
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: #f8fafc;
+}
+
+.warranty-state-text {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--ink-500);
+}
+
+.warranty-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-size: 0.84rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.warranty-badge--active {
+  background: #dcfce7;
+  color: #166534;
+  border: 1px solid #86efac;
+}
+
+[data-theme="dark"] .warranty-badge--active {
+  background: rgba(22, 163, 74, 0.18);
+  color: #86efac;
+  border-color: rgba(74, 222, 128, 0.36);
+}
+
+.warranty-badge--expired {
+  background: #fef3c7;
+  color: #92400e;
+  border: 1px solid #fcd34d;
+}
+
+[data-theme="dark"] .warranty-badge--expired {
+  background: rgba(245, 158, 11, 0.18);
+  color: #fcd34d;
+  border-color: rgba(251, 191, 36, 0.38);
+}
+
+.warranty-badge--system {
+  background: #dbeafe;
+  color: #1e40af;
+  border: 1px solid #93c5fd;
+}
+
+[data-theme="dark"] .warranty-badge--system {
+  background: rgba(56, 189, 248, 0.18);
+  color: #7dd3fc;
+  border-color: rgba(56, 189, 248, 0.4);
+}
+
+.warranty-summary {
+  padding-bottom: 18px;
+  margin-bottom: 18px;
+  border-bottom: 1px solid var(--border-light);
+}
+
+.warranty-summary-label {
+  display: block;
+  font-size: 0.76rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--ink-500);
+  margin-bottom: 6px;
+}
+
+.warranty-summary-title {
+  font-size: clamp(1.06rem, 2vw, 1.24rem);
+  line-height: 1.35;
+  color: var(--ink-900);
+  margin-bottom: 12px;
+  overflow-wrap: anywhere;
+}
+
+.warranty-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.warranty-meta-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-light);
+  color: var(--ink-700);
+  font-size: 0.83rem;
+  font-weight: 500;
+}
+
+[data-theme="dark"] .warranty-meta-pill {
+  background: rgba(255, 255, 255, 0.05);
+  border-color: rgba(255, 255, 255, 0.1);
+  color: #cbd5e1;
+}
+
+.warranty-dates-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.warranty-date-chip {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-light);
+  min-width: 0;
+}
+
+[data-theme="dark"] .warranty-date-chip {
+  background: rgba(255, 255, 255, 0.04);
+  border-color: rgba(255, 255, 255, 0.09);
+}
+
+.warranty-date-chip--soon {
+  background: #fffbeb;
+  border-color: #f59e0b;
+}
+
+[data-theme="dark"] .warranty-date-chip--soon {
+  background: rgba(245, 158, 11, 0.14);
+  border-color: rgba(251, 191, 36, 0.48);
+}
+
+.warranty-date-chip--soon .warranty-date-hint {
+  color: #b45309;
+  font-weight: 600;
+}
+
+[data-theme="dark"] .warranty-date-chip--soon .warranty-date-hint {
+  color: #fcd34d;
+}
+
+.warranty-date-chip--overdue {
+  background: #fef2f2;
+  border-color: #ef4444;
+}
+
+[data-theme="dark"] .warranty-date-chip--overdue {
+  background: rgba(239, 68, 68, 0.15);
+  border-color: rgba(248, 113, 113, 0.5);
+}
+
+.warranty-date-chip--overdue .warranty-date-hint {
+  color: #b91c1c;
+  font-weight: 600;
+}
+
+[data-theme="dark"] .warranty-date-chip--overdue .warranty-date-hint {
+  color: #fca5a5;
+}
+
+.warranty-date-label {
+  font-size: 0.76rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--ink-500);
+}
+
+.warranty-date-value {
+  font-family: var(--font-display);
+  font-size: 1.02rem;
+  font-weight: 700;
+  color: var(--ink-900);
+}
+
+.warranty-date-hint {
+  font-size: 0.8rem;
+  color: var(--ink-500);
+  line-height: 1.35;
+}
+
+.warranty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.warranty-empty {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 20px 22px;
+  border-radius: 18px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-light);
+}
+
+[data-theme="dark"] .warranty-empty {
+  background: rgba(8, 13, 27, 0.78);
+  border-color: rgba(148, 163, 184, 0.2);
+}
+
+.warranty-empty--warning {
+  border-color: rgba(245, 158, 11, 0.45);
+}
+
+.warranty-empty--info {
+  border-color: rgba(37, 99, 235, 0.3);
+}
+
+.warranty-empty-body {
+  flex: 1 1 280px;
+  min-width: 0;
+}
+
+.warranty-empty-title {
+  font-size: 1.02rem;
+  color: var(--ink-900);
+  margin-bottom: 4px;
+  overflow-wrap: anywhere;
+}
+
+.warranty-empty-desc {
+  font-size: 0.9rem;
+  color: var(--ink-700);
+  line-height: 1.5;
+}
+
+.warranty-empty-actions {
+  flex: 0 0 auto;
+}
+
+@media (max-width: 768px) {
+  .warranty-dates-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 639px) {
+  .warranty-card {
+    padding: 22px 16px;
+    border-radius: 20px;
+  }
+
+  .warranty-form {
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .warranty-submit-btn,
+  .warranty-wa-btn,
+  .warranty-portal-btn,
+  .warranty-empty-actions,
+  .warranty-empty-actions .btn {
+    width: 100%;
+    min-height: 46px;
+    justify-content: center;
+  }
+
+  .warranty-result-card {
+    padding: 18px 14px;
+    border-radius: 16px;
+  }
+
+  .warranty-example-chip {
+    min-height: 40px;
+  }
+
+  .warranty-empty {
+    padding: 16px 14px;
+  }
+}

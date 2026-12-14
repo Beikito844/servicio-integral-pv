@@ -7,6 +7,9 @@ const portalState = {
   demoMode: null, // null | "cliente" | "admin"
   user: null,
   profile: null,
+  logoDataUrl: null,
+  clientInstallations: [],
+  adminFiltered: { quotes: [], installations: [], tickets: [] },
   adminQuoteFilter: "todas", // "todas" | "pendiente" | "contactado" | "cerrado" | "descartado"
   adminMaintOnly: false,
   demoQuotes: [
@@ -93,6 +96,460 @@ function formatoFecha(iso) {
   return d.toLocaleDateString("es-VE", { day: "2-digit", month: "short", year: "numeric" });
 }
 
+function formatearCodigoServicio(id) {
+  const digits = String(id ?? "0").replace(/\D/g, "") || "0";
+  return `SIPV-${digits.padStart(3, "0")}`;
+}
+
+function limpiarTextoPdf(str) {
+  return String(str ?? "")
+    .replace(/[–—]/g, "-")
+    .replace(/[•]/g, "·")
+    .replace(/[“”]/g, '"')
+    .replace(/[‘’]/g, "'")
+    .replace(/[^\x20-\x7E\xA0-\xFF]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function formatoEstadoTexto(estado) {
+  const mapa = {
+    activa: "Activa",
+    mantenimiento_pendiente: "Mantenimiento pendiente",
+    inactiva: "Inactiva",
+    pendiente: "Pendiente",
+    contactado: "En seguimiento",
+    cerrado: "Cerrado",
+    descartado: "Descartado",
+    abierta: "Abierta",
+    en_proceso: "En proceso",
+    resuelta: "Resuelta",
+  };
+  if (mapa[estado]) return mapa[estado];
+  const limpio = String(estado || "Activa").replace(/_/g, " ");
+  return limpio.charAt(0).toUpperCase() + limpio.slice(1);
+}
+
+function normalizarZonaCaracas(raw) {
+  const cleaned = String(raw || "")
+    .trim()
+    .replace(/,\s*caracas\s*$/i, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (!cleaned) return null;
+  const key = cleaned
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
+  const label =
+    cleaned === cleaned.toLowerCase()
+      ? cleaned.replace(/\b\w/g, (c) => c.toUpperCase())
+      : cleaned;
+  return { key, label };
+}
+
+function exportarCSV(filename, headers, rows) {
+  const escaparCelda = (valor) => {
+    const texto = String(valor ?? "").replace(/\r\n/g, " ").replace(/[\r\n]/g, " ");
+    return `"${texto.replace(/"/g, '""')}"`;
+  };
+  const lineas = [
+    headers.map(escaparCelda).join(","),
+    ...rows.map((fila) => fila.map(escaparCelda).join(",")),
+  ];
+  const csvContent = `\uFEFF${lineas.join("\r\n")}`;
+  const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const enlace = document.createElement("a");
+  enlace.href = url;
+  enlace.download = filename;
+  enlace.style.display = "none";
+  document.body.appendChild(enlace);
+  enlace.click();
+  document.body.removeChild(enlace);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function cargarLogoDataUrl(src = "assets/logo.png") {
+  if (portalState.logoDataUrl) return Promise.resolve(portalState.logoDataUrl);
+  return new Promise((resolve) => {
+    let settled = false;
+    const finish = (val) => {
+      if (settled) return;
+      settled = true;
+      resolve(val);
+    };
+    const timer = setTimeout(() => finish(null), 3000);
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => {
+      clearTimeout(timer);
+      try {
+        const size = 256;
+        const canvas = document.createElement("canvas");
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(img, 0, 0, size, size);
+        const dataUrl = canvas.toDataURL("image/png");
+        portalState.logoDataUrl = dataUrl;
+        finish(dataUrl);
+      } catch {
+        finish(null);
+      }
+    };
+    img.onerror = () => {
+      clearTimeout(timer);
+      finish(null);
+    };
+    img.src = src;
+  });
+}
+
+async function generarCertificadoPDF(inst, triggerBtn = null) {
+  if (!inst) return;
+  const jsPDFCtor = window.jspdf && window.jspdf.jsPDF;
+  const labelSpan = triggerBtn ? triggerBtn.querySelector("span") : null;
+  const originalLabel = labelSpan ? labelSpan.textContent : "";
+
+  if (!jsPDFCtor) {
+    if (labelSpan) {
+      labelSpan.textContent = "PDF no disponible";
+      setTimeout(() => {
+        labelSpan.textContent = originalLabel || "Certificado PDF";
+      }, 2200);
+    }
+    return;
+  }
+
+  if (triggerBtn) triggerBtn.disabled = true;
+  if (labelSpan) labelSpan.textContent = "Generando PDF...";
+
+  try {
+    const logoDataUrl = await cargarLogoDataUrl("assets/logo.png");
+    const doc = new jsPDFCtor({ orientation: "portrait", unit: "mm", format: "a4" });
+    const pageW = doc.internal.pageSize.getWidth();
+    const pageH = doc.internal.pageSize.getHeight();
+    const marginX = 15;
+    const contentW = pageW - marginX * 2;
+    const codigo = formatearCodigoServicio(inst.id);
+    const fechaEmision = limpiarTextoPdf(formatoFecha(new Date().toISOString())).replace(/\./g, "");
+
+    // Paleta corporativa Servicio Integral PV C.A.
+    const NAVY = [11, 27, 50];
+    const NAVY_MID = [19, 41, 75];
+    const BLUE = [18, 70, 166];
+    const BLUE_BG = [239, 244, 255];
+    const RED = [200, 30, 43];
+    const GREEN = [21, 128, 61];
+    const INK_900 = [15, 23, 42];
+    const INK_700 = [51, 65, 85];
+    const INK_500 = [100, 116, 139];
+    const BORDER = [203, 213, 225];
+    const SUBTLE = [248, 250, 252];
+
+    // 1. Encabezado corporativo
+    doc.setFillColor(...NAVY);
+    doc.rect(0, 0, pageW, 43, "F");
+    doc.setFillColor(...RED);
+    doc.rect(0, 43, pageW, 1.8, "F");
+
+    // Logo oficial sobre medallón blanco (con respaldo seguro)
+    const logoCx = 27;
+    const logoCy = 21.5;
+    doc.setFillColor(255, 255, 255);
+    doc.circle(logoCx, logoCy, 13.5, "F");
+    if (logoDataUrl) {
+      doc.addImage(logoDataUrl, "PNG", logoCx - 12, logoCy - 12, 24, 24);
+    } else {
+      doc.setDrawColor(...BLUE);
+      doc.setLineWidth(0.8);
+      doc.circle(logoCx, logoCy, 11.5, "S");
+      doc.setTextColor(...NAVY);
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(12);
+      doc.text("SIPV", logoCx, logoCy + 1.5, { align: "center" });
+    }
+
+    // Título institucional
+    doc.setTextColor(255, 255, 255);
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(16);
+    doc.text("SERVICIO INTEGRAL PV C.A.", 46, 16.5);
+
+    doc.setTextColor(186, 230, 253);
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(10.5);
+    doc.text("Certificado de Instalación y Garantía Técnica", 46, 24);
+
+    doc.setTextColor(203, 213, 225);
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(8.2);
+    doc.text("Seguridad Electrónica · Videovigilancia CCTV · Control de Acceso · Caracas", 46, 30.5);
+
+    // Caja de código de servicio (derecha del header)
+    const badgeW = 44;
+    const badgeX = pageW - marginX - badgeW;
+    doc.setFillColor(19, 41, 75);
+    doc.setDrawColor(56, 189, 248);
+    doc.setLineWidth(0.35);
+    doc.roundedRect(badgeX, 9.5, badgeW, 24, 2.5, 2.5, "FD");
+
+    doc.setTextColor(148, 163, 184);
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(6.8);
+    doc.text("CÓDIGO DE SERVICIO", badgeX + badgeW / 2, 15, { align: "center" });
+
+    doc.setTextColor(255, 255, 255);
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(13.5);
+    doc.text(codigo, badgeX + badgeW / 2, 23.2, { align: "center" });
+
+    doc.setTextColor(186, 230, 253);
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(7.2);
+    doc.text(`Emitido: ${fechaEmision}`, badgeX + badgeW / 2, 29.8, { align: "center" });
+
+    let y = 53;
+
+    // Helper para encabezados de sección
+    const drawSectionTitle = (numero, titulo) => {
+      doc.setFillColor(...BLUE);
+      doc.rect(marginX, y - 3.6, 2.4, 4.8, "F");
+      doc.setTextColor(...NAVY);
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(10.5);
+      doc.text(`${numero}. ${titulo}`, marginX + 5, y);
+      y += 4;
+    };
+
+    // 2. Datos del Cliente y Servicio
+    drawSectionTitle("1", "DATOS DEL CLIENTE Y SERVICIO");
+    const boxY = y;
+    const clienteNombre = limpiarTextoPdf(inst.cliente_nombre || "Cliente registrado");
+    const zona = limpiarTextoPdf(inst.direccion_zona || "Caracas, Venezuela");
+    const telefono = limpiarTextoPdf(inst.cliente_telefono || "No registrado");
+    const modalidad = limpiarTextoPdf(inst.modalidad || "Suministro e Instalación");
+    const estadoTxt = limpiarTextoPdf(formatoEstadoTexto(inst.estado));
+    const correoTxt = limpiarTextoPdf(inst.client_email || "Vinculado en archivo técnico");
+
+    const clientNameLines = doc.splitTextToSize(clienteNombre, 82);
+    const zonaLines = doc.splitTextToSize(zona, 82);
+    const row1H = Math.max(clientNameLines.length, zonaLines.length) * 4.5 + 7;
+    const boxH = row1H + 28;
+
+    doc.setFillColor(...SUBTLE);
+    doc.setDrawColor(...BORDER);
+    doc.setLineWidth(0.3);
+    doc.roundedRect(marginX, boxY, contentW, boxH, 3, 3, "FD");
+
+    const col1X = marginX + 6;
+    const col2X = marginX + contentW / 2 + 4;
+    let cy = boxY + 6.5;
+
+    const drawField = (x, label, valueLines, isHighlight = false) => {
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(7.2);
+      doc.setTextColor(...INK_500);
+      doc.text(label.toUpperCase(), x, cy);
+      doc.setFont("helvetica", isHighlight ? "bold" : "normal");
+      doc.setFontSize(9.5);
+      if (isHighlight) doc.setTextColor(...GREEN);
+      else doc.setTextColor(...INK_900);
+      doc.text(valueLines, x, cy + 4.8);
+    };
+
+    drawField(col1X, "Cliente / Condominio", clientNameLines);
+    drawField(col2X, "Zona / Ubicación", zonaLines);
+    cy += row1H;
+
+    doc.setDrawColor(226, 232, 240);
+    doc.line(marginX + 5, cy - 3.5, marginX + contentW - 5, cy - 3.5);
+
+    drawField(col1X, "Teléfono / WhatsApp", telefono);
+    drawField(col2X, "Modalidad del Servicio", modalidad);
+    cy += 13.5;
+
+    drawField(col1X, "Estado del Sistema", estadoTxt, inst.estado === "activa");
+    drawField(col2X, "Correo del Titular", correoTxt);
+
+    y = boxY + boxH + 10;
+
+    // 3. Equipos Instalados y Registro de Seriales
+    drawSectionTitle("2", "EQUIPOS INSTALADOS Y REGISTRO DE SERIALES");
+
+    const eqText = limpiarTextoPdf(inst.equipos_resumen || "Sistema de seguridad electrónica instalado");
+    const serText = limpiarTextoPdf(inst.seriales || "Verificados en acta técnica de instalación");
+    const labelColW = 46;
+    const valColW = contentW - labelColW - 8;
+
+    const eqLines = doc.splitTextToSize(eqText, valColW);
+    const serLines = doc.splitTextToSize(serText, valColW);
+
+    const headerH = 8;
+    const eqRowH = Math.max(12, eqLines.length * 4.8 + 6);
+    const serRowH = Math.max(12, serLines.length * 4.8 + 6);
+
+    // Cabecera tabla
+    doc.setFillColor(...NAVY_MID);
+    doc.roundedRect(marginX, y, contentW, headerH, 2, 2, "F");
+    doc.setTextColor(255, 255, 255);
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(7.8);
+    doc.text("CONCEPTO", marginX + 5, y + 5.3);
+    doc.text("ESPECIFICACIÓN TÉCNICA", marginX + labelColW + 4, y + 5.3);
+    y += headerH;
+
+    // Fila 1: Equipos
+    doc.setFillColor(255, 255, 255);
+    doc.setDrawColor(...BORDER);
+    doc.setLineWidth(0.3);
+    doc.rect(marginX, y, contentW, eqRowH, "FD");
+    doc.line(marginX + labelColW, y, marginX + labelColW, y + eqRowH);
+
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(8.8);
+    doc.setTextColor(...NAVY);
+    doc.text("Equipos instalados", marginX + 5, y + 6.5);
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(9.2);
+    doc.setTextColor(...INK_900);
+    doc.text(eqLines, marginX + labelColW + 4, y + 6.5);
+    y += eqRowH;
+
+    // Fila 2: Seriales
+    doc.setFillColor(...SUBTLE);
+    doc.rect(marginX, y, contentW, serRowH, "FD");
+    doc.line(marginX + labelColW, y, marginX + labelColW, y + serRowH);
+
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(8.8);
+    doc.setTextColor(...NAVY);
+    doc.text("Seriales registrados", marginX + 5, y + 6.5);
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(9.2);
+    doc.setTextColor(...INK_700);
+    doc.text(serLines, marginX + labelColW + 4, y + 6.5);
+    y += serRowH + 10;
+
+    // 4. Fechas Oficiales de Vigencia (Highlight Box)
+    drawSectionTitle("3", "VIGENCIA DE GARANTÍA Y MANTENIMIENTO PREVENTIVO");
+
+    const datesBoxH = 24;
+    doc.setFillColor(...BLUE_BG);
+    doc.setDrawColor(...BLUE);
+    doc.setLineWidth(0.45);
+    doc.roundedRect(marginX, y, contentW, datesBoxH, 3, 3, "FD");
+
+    const fechaInstTxt = limpiarTextoPdf(formatoFecha(inst.fecha_instalacion)).replace(/\./g, "");
+    const garantiaTxt = limpiarTextoPdf(formatoFecha(inst.garantia_hasta)).replace(/\./g, "");
+    const mantTxt = limpiarTextoPdf(formatoFecha(inst.proximo_mantenimiento)).replace(/\./g, "");
+
+    const thirdW = contentW / 3;
+    const dateCols = [
+      { label: "FECHA DE INSTALACIÓN", value: fechaInstTxt, color: INK_900 },
+      { label: "GARANTÍA VIGENTE HASTA", value: garantiaTxt, color: BLUE },
+      { label: "PRÓXIMO MANTENIMIENTO", value: mantTxt, color: NAVY },
+    ];
+
+    dateCols.forEach((col, idx) => {
+      const cx = marginX + thirdW * idx + thirdW / 2;
+      if (idx > 0) {
+        doc.setDrawColor(191, 219, 254);
+        doc.setLineWidth(0.35);
+        doc.line(marginX + thirdW * idx, y + 4.5, marginX + thirdW * idx, y + datesBoxH - 4.5);
+      }
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(7.2);
+      doc.setTextColor(...INK_500);
+      doc.text(col.label, cx, y + 8.5, { align: "center" });
+
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(11);
+      doc.setTextColor(...col.color);
+      doc.text(col.value, cx, y + 17, { align: "center" });
+    });
+
+    y += datesBoxH + 10;
+
+    // 5. Condiciones de Garantía Técnica
+    drawSectionTitle("4", "CONDICIONES DE GARANTÍA TÉCNICA");
+
+    const condiciones = [
+      "1. Este certificado respalda los equipos suministrados e instalados bajo proyecto por Servicio Integral PV C.A., incluyendo la mano de obra de montaje y configuración inicial del sistema.",
+      "2. La garantía técnica cubre defectos de fabricación y fallas operativas bajo condiciones normales de uso durante el período de vigencia indicado en el presente documento.",
+      "3. Para mantener la vigencia de la garantía, el sistema debe operar con protección eléctrica adecuada (UPS/regulador) y no presentar intervención o manipulación por personal técnico no autorizado.",
+      "4. Se recomienda cumplir con el mantenimiento preventivo programado para preservar el rendimiento óptimo de cámaras, grabador, disco duro y respaldo eléctrico.",
+      "5. Puede consultar y verificar el estado de este certificado ingresando el código de servicio indicado en el encabezado en el portal oficial de Servicio Integral PV C.A.",
+    ];
+
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(8.4);
+    doc.setTextColor(...INK_700);
+    condiciones.forEach((nota) => {
+      const lines = doc.splitTextToSize(nota, contentW - 4);
+      doc.text(lines, marginX + 2, y + 2);
+      y += lines.length * 4.1 + 2;
+    });
+
+    // 6. Firmas y Conformidad
+    const footY = pageH - 17;
+    const sigY = Math.min(Math.max(y + 12, 248), footY - 16);
+    const sigW = 68;
+    const leftSigX = marginX + 10;
+    const rightSigX = pageW - marginX - 10 - sigW;
+
+    doc.setDrawColor(...INK_500);
+    doc.setLineWidth(0.35);
+    doc.line(leftSigX, sigY, leftSigX + sigW, sigY);
+    doc.line(rightSigX, sigY, rightSigX + sigW, sigY);
+
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(8.6);
+    doc.setTextColor(...NAVY);
+    doc.text("Por Servicio Integral PV C.A.", leftSigX + sigW / 2, sigY + 5, { align: "center" });
+    doc.text("Conforme del Cliente", rightSigX + sigW / 2, sigY + 5, { align: "center" });
+
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(7.8);
+    doc.setTextColor(...INK_500);
+    doc.text("Dirección Técnica", leftSigX + sigW / 2, sigY + 9.5, { align: "center" });
+    const clienteFirma =
+      clienteNombre.length > 34 ? `${clienteNombre.slice(0, 31)}...` : clienteNombre;
+    doc.text(clienteFirma, rightSigX + sigW / 2, sigY + 9.5, { align: "center" });
+
+    // 7. Pie de página institucional
+    doc.setDrawColor(...BORDER);
+    doc.setLineWidth(0.3);
+    doc.line(marginX, footY, pageW - marginX, footY);
+
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(8.2);
+    doc.setTextColor(...NAVY);
+    doc.text(
+      "Servicio Integral PV C.A. · Caracas, Venezuela · WhatsApp: +58 414-118-4141 · Instagram: @serviciointegralpv_ccs",
+      pageW / 2,
+      footY + 5.5,
+      { align: "center" }
+    );
+
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(7.2);
+    doc.setTextColor(...INK_500);
+    doc.text(
+      `Documento técnico digital emitido por el Portal de Gestión · Código de verificación: ${codigo}`,
+      pageW / 2,
+      footY + 10.2,
+      { align: "center" }
+    );
+
+    doc.save(`Certificado-Garantia-${codigo}.pdf`);
+  } finally {
+    if (triggerBtn) triggerBtn.disabled = false;
+    if (labelSpan) labelSpan.textContent = originalLabel || "Certificado PDF";
+  }
+}
+
 function mostrarAlerta(el, texto, tipo = "info") {
   if (!el) return;
   el.textContent = texto;
@@ -168,10 +625,13 @@ function cambiarVista(vista) {
   document.getElementById("admin-dashboard").classList.toggle("is-hidden", vista !== "admin");
 }
 
+const PDF_ICON_SVG = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>';
+
 /* =========================================================================
    Renderizado de Listas (Cliente y Admin)
    ========================================================================= */
 function renderInstalacionesCliente(lista) {
+  portalState.clientInstallations = lista;
   const container = document.getElementById("client-installations-list");
   document.getElementById("client-inst-count").textContent = String(lista.length);
 
@@ -182,11 +642,17 @@ function renderInstalacionesCliente(lista) {
   }
 
   container.innerHTML = lista
-    .map(
-      (item) => `
+    .map((item) => {
+      const codigo = formatearCodigoServicio(item.id);
+      return `
       <article class="portal-item-card">
         <div class="portal-item-top">
-          <strong>${escapeHtml(item.equipos_resumen)}</strong>
+          <div class="admin-item-heading">
+            <div class="admin-title-row">
+              <span class="code-chip">${escapeHtml(codigo)}</span>
+              <strong>${escapeHtml(item.equipos_resumen)}</strong>
+            </div>
+          </div>
           <span class="status-pill status-${escapeHtml(item.estado)}">${escapeHtml(item.estado.replace("_", " "))}</span>
         </div>
         <p class="portal-item-meta">${escapeHtml(item.modalidad)} · ${escapeHtml(item.direccion_zona)}</p>
@@ -196,10 +662,23 @@ function renderInstalacionesCliente(lista) {
           <span>Garantía: <strong>${formatoFecha(item.garantia_hasta)}</strong></span>
           <span>Próx. Mant.: <strong>${formatoFecha(item.proximo_mantenimiento)}</strong></span>
         </div>
+        <div class="portal-item-actions">
+          <button type="button" class="btn btn-sm btn-pill btn-cert-pdf" data-cert-id="${escapeHtml(item.id)}">
+            ${PDF_ICON_SVG}
+            <span>Certificado PDF</span>
+          </button>
+        </div>
       </article>
-    `
-    )
+    `;
+    })
     .join("");
+
+  container.querySelectorAll("[data-cert-id]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const target = lista.find((x) => String(x.id) === String(btn.dataset.certId));
+      if (target) generarCertificadoPDF(target, btn);
+    });
+  });
 }
 
 function renderCotizacionesCliente(lista) {
@@ -270,6 +749,106 @@ function obtenerDiasMantenimiento(inst, hoyMs) {
   return Math.ceil((mantMs - hoyMs) / 86400000);
 }
 
+function renderAdminInsights(quotes, installations) {
+  const quotesChartEl = document.getElementById("admin-chart-quotes");
+  const convBadgeEl = document.getElementById("admin-conversion-badge");
+  const zonesChartEl = document.getElementById("admin-chart-zones");
+  const zonesTotalEl = document.getElementById("admin-zones-total");
+
+  // Tarjeta 1: Resumen de Cotizaciones por Estado
+  if (quotesChartEl) {
+    const totalQuotes = quotes.length;
+    const statusDefs = [
+      { key: "pendiente", label: "Pendientes", tone: "is-pendiente" },
+      { key: "contactado", label: "En seguimiento", tone: "is-contactado" },
+      { key: "cerrado", label: "Cerradas", tone: "is-cerrado" },
+      { key: "descartado", label: "Descartadas", tone: "is-descartado" },
+    ];
+    const countsByStatus = statusDefs.reduce((acc, item) => {
+      acc[item.key] = quotes.filter((q) => q.estado === item.key).length;
+      return acc;
+    }, {});
+    const convRate = totalQuotes > 0 ? Math.round((countsByStatus.cerrado / totalQuotes) * 100) : 0;
+    if (convBadgeEl) {
+      convBadgeEl.textContent = `${convRate}% cierre`;
+      convBadgeEl.classList.toggle("is-positive", convRate > 0);
+    }
+
+    if (!totalQuotes) {
+      quotesChartEl.innerHTML = '<p class="insight-empty">Aún no hay cotizaciones para analizar.</p>';
+    } else {
+      quotesChartEl.innerHTML = statusDefs
+        .map((st) => {
+          const count = countsByStatus[st.key];
+          const pct = Math.round((count / totalQuotes) * 100);
+          return `
+            <div class="insight-bar-row">
+              <div class="insight-bar-meta">
+                <span class="insight-bar-label">${st.label}</span>
+                <span class="insight-bar-value"><strong>${count}</strong> · ${pct}%</span>
+              </div>
+              <div class="insight-bar-track" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100" aria-label="${st.label}: ${count} (${pct}%)">
+                <span class="insight-bar-fill ${st.tone}" style="width: ${pct}%"></span>
+              </div>
+            </div>
+          `;
+        })
+        .join("");
+    }
+  }
+
+  // Tarjeta 2: Zonas de Caracas más activas (Top 4 combinado)
+  if (zonesChartEl) {
+    const zoneMap = new Map();
+    const registrarZona = (raw) => {
+      const norm = normalizarZonaCaracas(raw);
+      if (!norm) return;
+      const prev = zoneMap.get(norm.key);
+      if (prev) {
+        prev.count += 1;
+      } else {
+        zoneMap.set(norm.key, { label: norm.label, count: 1 });
+      }
+    };
+
+    quotes.forEach((q) => registrarZona(q.zona));
+    installations.forEach((inst) => registrarZona(inst.direccion_zona));
+
+    const totalRegistros = Array.from(zoneMap.values()).reduce((sum, z) => sum + z.count, 0);
+    if (zonesTotalEl) {
+      zonesTotalEl.textContent = `${totalRegistros} ${totalRegistros === 1 ? "registro" : "registros"}`;
+    }
+
+    const topZones = Array.from(zoneMap.values())
+      .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label, "es"))
+      .slice(0, 4);
+
+    if (!topZones.length) {
+      zonesChartEl.innerHTML = '<p class="insight-empty">Sin zonas registradas todavía.</p>';
+    } else {
+      zonesChartEl.innerHTML = topZones
+        .map((z, idx) => {
+          const pct = totalRegistros > 0 ? Math.round((z.count / totalRegistros) * 100) : 0;
+          return `
+            <div class="insight-bar-row">
+              <div class="insight-bar-meta">
+                <span class="insight-bar-label">
+                  <span class="insight-bar-rank">#${idx + 1}</span>
+                  <span>${escapeHtml(z.label)}</span>
+                </span>
+                <span class="insight-bar-value"><strong>${z.count}</strong> · ${pct}%</span>
+              </div>
+              <div class="insight-bar-track" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100" aria-label="${escapeHtml(z.label)}: ${z.count} (${pct}%)">
+                <span class="insight-bar-fill is-zone" style="width: ${pct}%"></span>
+              </div>
+            </div>
+          `;
+        })
+        .join("");
+    }
+  }
+}
+
 function renderAdminDashboard(quotes, installations, tickets) {
   portalState.adminCache = { quotes, installations, tickets };
   const query = (portalState.adminQuery || "").trim().toLowerCase();
@@ -297,6 +876,8 @@ function renderAdminDashboard(quotes, installations, tickets) {
   document.getElementById("kpi-active-inst").textContent = String(activeInst);
   document.getElementById("kpi-upcoming-maint").textContent = String(totalMaintAlerts);
   document.getElementById("kpi-open-tickets").textContent = String(openTickets);
+
+  renderAdminInsights(quotes, installations);
 
   const tabCountQ = document.getElementById("tab-count-quotes");
   const tabCountI = document.getElementById("tab-count-inst");
@@ -335,7 +916,16 @@ function renderAdminDashboard(quotes, installations, tickets) {
       : searchedQuotes.filter((q) => q.estado === activeQuoteFilter);
 
   const searchedInst = installations.filter((inst) =>
-    coincide(inst.cliente_nombre, inst.cliente_telefono, inst.direccion_zona, inst.modalidad, inst.equipos_resumen, inst.seriales, inst.client_email)
+    coincide(
+      formatearCodigoServicio(inst.id),
+      inst.cliente_nombre,
+      inst.cliente_telefono,
+      inst.direccion_zona,
+      inst.modalidad,
+      inst.equipos_resumen,
+      inst.seriales,
+      inst.client_email
+    )
   );
   const filteredInst = (
     portalState.adminMaintOnly && totalMaintAlerts > 0
@@ -358,6 +948,12 @@ function renderAdminDashboard(quotes, installations, tickets) {
   const filteredTickets = tickets.filter((t) =>
     coincide(t.asunto, t.descripcion, t.cliente_nombre, t.cliente_telefono, t.estado)
   );
+
+  portalState.adminFiltered = {
+    quotes: filteredQuotes,
+    installations: filteredInst,
+    tickets: filteredTickets,
+  };
 
   // Cotizaciones Admin
   document.getElementById("admin-quotes-count").textContent = String(filteredQuotes.length);
@@ -503,6 +1099,7 @@ function renderAdminDashboard(quotes, installations, tickets) {
   } else {
     const instCardsHtml = filteredInst
       .map((inst) => {
+        const codigo = formatearCodigoServicio(inst.id);
         let maintAlertHtml = "";
         const diffDays = obtenerDiasMantenimiento(inst, hoy);
         if (diffDays !== null) {
@@ -521,6 +1118,7 @@ function renderAdminDashboard(quotes, installations, tickets) {
           <div class="portal-item-top">
             <div class="admin-item-heading">
               <div class="admin-title-row">
+                <span class="code-chip">${escapeHtml(codigo)}</span>
                 <strong>${escapeHtml(inst.cliente_nombre)}</strong>
                 ${maintAlertHtml}
               </div>
@@ -535,22 +1133,33 @@ function renderAdminDashboard(quotes, installations, tickets) {
             <span class="date-chip">Garantía: <strong>${formatoFecha(inst.garantia_hasta)}</strong></span>
             <span class="date-chip">Próx. Mant.: <strong>${formatoFecha(inst.proximo_mantenimiento)}</strong></span>
           </div>
-          ${
-            inst.cliente_telefono
-              ? `<div class="portal-item-actions">
-                  <a href="${waMantHref}" target="_blank" rel="noopener noreferrer" class="btn btn-whatsapp btn-sm btn-pill admin-wa-btn">
+          <div class="portal-item-actions">
+            ${
+              inst.cliente_telefono
+                ? `<a href="${waMantHref}" target="_blank" rel="noopener noreferrer" class="btn btn-whatsapp btn-sm btn-pill admin-wa-btn">
                     ${WA_ICON_SVG}
                     <span>Recordar mantenimiento</span>
-                  </a>
-                </div>`
-              : ""
-          }
+                  </a>`
+                : ""
+            }
+            <button type="button" class="btn btn-sm btn-pill btn-cert-pdf" data-cert-id="${escapeHtml(inst.id)}">
+              ${PDF_ICON_SVG}
+              <span>Certificado PDF</span>
+            </button>
+          </div>
         </article>
       `;
       })
       .join("");
 
     iContainer.innerHTML = `${maintBannerHtml}${instCardsHtml}`;
+
+    iContainer.querySelectorAll("[data-cert-id]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const target = installations.find((x) => String(x.id) === String(btn.dataset.certId));
+        if (target) generarCertificadoPDF(target, btn);
+      });
+    });
   }
 
   const maintToggleBtn = iContainer.querySelector("[data-toggle-maint-only]");
@@ -954,6 +1563,109 @@ function inicializarPortal() {
     }
   });
 
+  // Exportar CSV (Cotizaciones e Instalaciones — Excel-ready UTF-8 con BOM)
+  const mostrarFeedbackExport = (btn, mensaje) => {
+    const span = btn ? btn.querySelector("span") : null;
+    if (!span) return;
+    const prev = span.textContent;
+    span.textContent = mensaje;
+    btn.classList.add("is-exported");
+    setTimeout(() => {
+      span.textContent = prev;
+      btn.classList.remove("is-exported");
+    }, 1800);
+  };
+
+  const btnExportQuotes = document.getElementById("btn-export-quotes-csv");
+  if (btnExportQuotes) {
+    btnExportQuotes.addEventListener("click", () => {
+      const lista = portalState.adminFiltered?.quotes ?? portalState.adminCache?.quotes ?? [];
+      if (!lista.length) {
+        mostrarFeedbackExport(btnExportQuotes, "Sin datos");
+        return;
+      }
+      const hoyStr = new Date().toISOString().slice(0, 10);
+      const headers = [
+        "ID",
+        "Fecha",
+        "Cliente",
+        "Teléfono",
+        "Zona",
+        "Modalidad",
+        "Inmueble",
+        "Cámaras",
+        "Tecnología",
+        "Grabador",
+        "Disco (TB)",
+        "Extras",
+        "Rango Mín (USD)",
+        "Rango Máx (USD)",
+        "Estado",
+      ];
+      const rows = lista.map((q) => [
+        q.id ?? "",
+        formatoFecha(q.created_at),
+        q.cliente_nombre || "Visitante web",
+        q.cliente_telefono || "",
+        q.zona || "",
+        q.modalidad || "",
+        q.inmueble || "",
+        q.camaras ?? "",
+        q.tecnologia || "",
+        q.grabador || "",
+        q.disco_tb ?? "",
+        q.extras || "",
+        q.rango_min ?? "",
+        q.rango_max ?? "",
+        formatoEstadoTexto(q.estado),
+      ]);
+      exportarCSV(`cotizaciones-sipv-${hoyStr}.csv`, headers, rows);
+      mostrarFeedbackExport(btnExportQuotes, "CSV descargado");
+    });
+  }
+
+  const btnExportInst = document.getElementById("btn-export-inst-csv");
+  if (btnExportInst) {
+    btnExportInst.addEventListener("click", () => {
+      const lista = portalState.adminFiltered?.installations ?? portalState.adminCache?.installations ?? [];
+      if (!lista.length) {
+        mostrarFeedbackExport(btnExportInst, "Sin datos");
+        return;
+      }
+      const hoyStr = new Date().toISOString().slice(0, 10);
+      const headers = [
+        "Código",
+        "Cliente",
+        "Teléfono",
+        "Correo",
+        "Zona",
+        "Modalidad",
+        "Equipos Instalados",
+        "Seriales",
+        "Fecha Instalación",
+        "Garantía Hasta",
+        "Próximo Mantenimiento",
+        "Estado",
+      ];
+      const rows = lista.map((inst) => [
+        formatearCodigoServicio(inst.id),
+        inst.cliente_nombre || "",
+        inst.cliente_telefono || "",
+        inst.client_email || "",
+        inst.direccion_zona || "",
+        inst.modalidad || "",
+        inst.equipos_resumen || "",
+        inst.seriales || "",
+        inst.fecha_instalacion || "",
+        inst.garantia_hasta || "",
+        inst.proximo_mantenimiento || "",
+        formatoEstadoTexto(inst.estado),
+      ]);
+      exportarCSV(`instalaciones-sipv-${hoyStr}.csv`, headers, rows);
+      mostrarFeedbackExport(btnExportInst, "CSV descargado");
+    });
+  }
+
   // Registrar instalación (Admin)
   document.getElementById("admin-inst-form").addEventListener("submit", async (e) => {
     e.preventDefault();
@@ -973,7 +1685,9 @@ function inicializarPortal() {
     };
 
     if (portalState.demoMode === "admin") {
-      portalState.demoInstallations.unshift({ id: Date.now(), ...payload });
+      const nextDemoId =
+        Math.max(200, ...portalState.demoInstallations.map((x) => Number(x.id) || 0)) + 1;
+      portalState.demoInstallations.unshift({ id: nextDemoId, ...payload });
       renderAdminDashboard(portalState.demoQuotes, portalState.demoInstallations, portalState.demoTickets);
       e.target.reset();
       if (fechaInput) fechaInput.valueAsDate = new Date();
