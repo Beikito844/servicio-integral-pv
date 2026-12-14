@@ -46,7 +46,6 @@
   /* Acentos técnicos (Modo Claro: Corporativo Escudo) */
   --tech-accent: #0ea5e9;
   --tech-accent-soft: rgba(14, 165, 233, 0.12);
-  --tech-glow: 0 0 0 transparent;
 
   /* Layout */
   --container-max: 1180px;
@@ -71,7 +70,6 @@
 
   --tech-accent: #06b6d4;
   --tech-accent-soft: rgba(6, 182, 212, 0.14);
-  --tech-glow: 0 0 14px rgba(6, 182, 212, 0.35);
 
   --bg-page: #060d1a;
   --bg-surface: #0f1d32;
@@ -2488,7 +2486,6 @@ p {
   --blue-50: rgba(99, 102, 241, 0.16);
   --tech-accent: #38bdf8;
   --tech-accent-soft: rgba(56, 189, 248, 0.14);
-  --tech-glow: 0 0 20px rgba(99, 102, 241, 0.35);
   --border-light: rgba(255, 255, 255, 0.09);
   --border-strong: rgba(129, 140, 248, 0.34);
   --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.35);
@@ -6001,20 +5998,6 @@ body.portal-page .status-select {
     padding: 20px 18px;
   }
 
-  /* Botones CTA inferiores uniformes a ancho completo */
-  .section-cta-row,
-  .page-cta-actions {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  .section-cta-row .btn,
-  .page-cta-actions .btn {
-    width: 100%;
-    min-height: 46px;
-    justify-content: center;
-  }
-
   /* 3. Asistente 3 clics en una sola fila de pasos y scroll limpio */
   .quiz-section {
     scroll-margin-top: 72px;
@@ -6024,12 +6007,6 @@ body.portal-page .status-select {
   .quiz-card {
     padding: 20px 16px;
     border-radius: 22px;
-  }
-
-  .quiz-steps {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 6px;
   }
 
   .quiz-step-pill {
@@ -6143,27 +6120,7 @@ body.portal-page .status-select {
     padding: 20px 16px;
   }
 
-  .summary-top {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 8px;
-  }
-
-  .spec-row {
-    gap: 8px;
-    align-items: flex-start;
-  }
-
-  .spec-row span {
-    font-size: 0.82rem;
-  }
-
-  .spec-row strong {
-    font-size: 0.84rem;
-    text-align: right;
-  }
-
-  #quoter-wa-btn,
+  #btn-send-wa,
   #btn-download-pdf {
     min-height: 48px;
     font-size: 0.9rem;
