@@ -810,6 +810,12 @@ function inicializarTema() {
       labelEl.textContent = esOscuro ? "Claro" : "Nocturno";
     }
 
+    // Sincronizar barra de estado móvil (PWA) con el tema activo
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) {
+      metaTheme.setAttribute("content", esOscuro ? "#05070d" : "#ffffff");
+    }
+
     if (guardar) {
       try {
         localStorage.setItem(STORAGE_KEY, tema);
@@ -820,11 +826,33 @@ function inicializarTema() {
   };
 
   // Sincronizar estado inicial del botón con el tema activo
-  aplicarTema(obtenerTemaActual(), false);
+  const temaInicial = obtenerTemaActual();
+  aplicarTema(temaInicial, false);
+
+  // Precargar y decodificar en segundo plano el logo alterno para evitar tirones en el primer clic
+  const precargarLogoAlterno = () => {
+    const selector = temaInicial === "dark" ? ".logo-light" : ".logo-dark";
+    const altEl = document.querySelector(selector);
+    if (altEl && altEl.getAttribute("src")) {
+      const img = new Image();
+      img.src = altEl.getAttribute("src");
+      if (typeof img.decode === "function") img.decode().catch(() => {});
+    }
+  };
+  if ("requestIdleCallback" in window) {
+    window.requestIdleCallback(precargarLogoAlterno, { timeout: 1500 });
+  } else {
+    setTimeout(precargarLogoAlterno, 300);
+  }
 
   toggle.addEventListener("click", () => {
     const siguiente = obtenerTemaActual() === "dark" ? "light" : "dark";
+    root.classList.add("theme-switching");
     aplicarTema(siguiente, true);
+    void root.offsetWidth;
+    requestAnimationFrame(() => {
+      root.classList.remove("theme-switching");
+    });
   });
 
   // Si el usuario no guardó preferencia manual, acompañar cambios del sistema

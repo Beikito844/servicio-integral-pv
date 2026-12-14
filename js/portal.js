@@ -125,6 +125,8 @@ function inicializarTemaPortal() {
     toggle.setAttribute("aria-label", isDark ? "Cambiar a modo claro" : "Cambiar a modo nocturno");
     const labelEl = toggle.querySelector(".theme-toggle-label");
     if (labelEl) labelEl.textContent = isDark ? "Claro" : "Nocturno";
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) metaTheme.setAttribute("content", isDark ? "#05070d" : "#ffffff");
     if (save) {
       try {
         localStorage.setItem(STORAGE_KEY, tema);
@@ -132,9 +134,31 @@ function inicializarTemaPortal() {
     }
   };
 
-  applyTheme(getTheme(), false);
+  const initialTheme = getTheme();
+  applyTheme(initialTheme, false);
+
+  const preloadAltLogo = () => {
+    const altEl = document.querySelector(initialTheme === "dark" ? ".logo-light" : ".logo-dark");
+    if (altEl && altEl.getAttribute("src")) {
+      const img = new Image();
+      img.src = altEl.getAttribute("src");
+      if (typeof img.decode === "function") img.decode().catch(() => {});
+    }
+  };
+  if ("requestIdleCallback" in window) {
+    window.requestIdleCallback(preloadAltLogo, { timeout: 1500 });
+  } else {
+    setTimeout(preloadAltLogo, 300);
+  }
+
   toggle.addEventListener("click", () => {
-    applyTheme(getTheme() === "dark" ? "light" : "dark", true);
+    const next = getTheme() === "dark" ? "light" : "dark";
+    root.classList.add("theme-switching");
+    applyTheme(next, true);
+    void root.offsetWidth;
+    requestAnimationFrame(() => {
+      root.classList.remove("theme-switching");
+    });
   });
 }
 

@@ -6423,3 +6423,11 @@ body.portal-page .status-select {
   background: #071022;
   border-color: rgba(56, 189, 248, 0.52);
 }
+
+/* Cambio instantáneo de tema sin lag por repintado simultáneo */
+html.theme-switching,
+html.theme-switching *,
+html.theme-switching *::before,
+html.theme-switching *::after {
+  transition: none !important;
+}
