@@ -26,12 +26,12 @@
       } catch (e) {}
     })();
   </script>
-  <link rel="stylesheet" href="css/styles.css?v=20261214k" />
+  <link rel="stylesheet" href="css/styles.css?v=20261214l" />
   <script defer src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script defer src="js/supabase-config.js?v=20261214k"></script>
-  <script defer src="js/portal.js?v=20261214k"></script>
+  <script defer src="js/supabase-config.js?v=20261214l"></script>
+  <script defer src="js/portal.js?v=20261214l"></script>
 </head>
 <body class="portal-page">
   <!-- Header -->
@@ -458,6 +458,9 @@
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
                 <span>Exportar Excel</span>
               </button>
+              <button id="btn-delete-quotes-all" type="button" class="admin-trash-btn" title="Borrar todas las cotizaciones mostradas" aria-label="Borrar cotizaciones">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+              </button>
               <span class="portal-count" id="admin-quotes-count">0</span>
             </div>
           </div>
@@ -559,5 +562,21 @@
       </section>
     </div>
   </main>
+
+  <!-- Modal de confirmación para eliminar cotizaciones -->
+  <div id="admin-confirm-modal" class="admin-confirm-overlay is-hidden" role="dialog" aria-modal="true" aria-labelledby="admin-confirm-title" aria-describedby="admin-confirm-msg">
+    <div class="admin-confirm-dialog">
+      <div class="admin-confirm-icon" aria-hidden="true">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+      </div>
+      <h2 id="admin-confirm-title" class="admin-confirm-title">¿Borrar cotizaciones?</h2>
+      <p id="admin-confirm-msg" class="admin-confirm-msg">¿Estás seguro de que deseas borrar estas cotizaciones? Esta acción no se puede deshacer.</p>
+      <div id="admin-confirm-error" class="portal-alert portal-alert-error is-hidden" role="alert"></div>
+      <div class="admin-confirm-actions">
+        <button id="btn-confirm-cancel" type="button" class="btn btn-outline btn-pill admin-confirm-cancel">Cancelar</button>
+        <button id="btn-confirm-accept" type="button" class="btn btn-pill btn-danger-confirm">Aceptar</button>
+      </div>
+    </div>
+  </div>
 </body>
 </html>
