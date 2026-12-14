@@ -3039,13 +3039,11 @@ p {
 @keyframes hero-enter {
   0% {
     opacity: 0;
-    transform: translateY(18px);
-    filter: blur(4px);
+    transform: translateY(12px);
   }
   100% {
     opacity: 1;
     transform: translateY(0);
-    filter: blur(0);
   }
 }
 
@@ -5883,4 +5881,463 @@ body.portal-page .status-select {
   background: var(--tech-accent);
   border-color: var(--tech-accent);
   color: #05070d;
+}
+
+/* ==========================================================================
+   OPTIMIZACIÓN MÓVIL Y PWA NATIVA (< 640px · 360px+ sin recortes ni solapes)
+   ========================================================================== */
+
+@media (max-width: 639px) {
+  /* 1. Barra superior tipo app nativa edge-to-edge con soporte PWA safe-area */
+  .site-header {
+    top: 0;
+    padding: 0 !important;
+    margin: 0 !important;
+    max-width: 100% !important;
+  }
+
+  .site-header .header-inner {
+    max-width: 100%;
+    height: calc(60px + env(safe-area-inset-top));
+    padding-top: env(safe-area-inset-top);
+    padding-inline: 12px;
+    border-radius: 0 !important;
+    border-inline: none !important;
+    border-top: none !important;
+    gap: 8px;
+  }
+
+  .brand {
+    gap: 8px;
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+
+  .brand-logo {
+    width: 34px;
+    height: 34px;
+  }
+
+  .brand-name {
+    font-size: 0.9rem;
+    line-height: 1.15;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .brand-sub {
+    font-size: 0.68rem;
+  }
+
+  .header-actions {
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  /* Objetivos táctiles mínimos 44x44px (estándar Apple/Android) */
+  .theme-toggle,
+  .menu-toggle {
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+  }
+
+  .portal-back-btn {
+    min-height: 40px;
+    padding: 8px 10px;
+    font-size: 0.78rem;
+    gap: 4px;
+  }
+
+  .nav-mobile {
+    top: calc(60px + env(safe-area-inset-top));
+    left: 0;
+    right: 0;
+    border-radius: 0 0 20px 20px;
+  }
+
+  /* 2. Ritmo vertical más ágil en Hero y secciones */
+  .home-hero {
+    padding: 24px 0 28px;
+  }
+
+  .home-pill-kicker {
+    margin-bottom: 14px;
+    font-size: 0.74rem;
+    padding: 5px 12px;
+  }
+
+  .home-title {
+    margin-bottom: 12px;
+  }
+
+  .home-lead {
+    font-size: 0.96rem;
+    margin-bottom: 20px;
+  }
+
+  .home-cta-row {
+    width: 100%;
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+
+  .home-cta-row .btn {
+    width: 100%;
+    min-height: 48px;
+  }
+
+  .page-hero {
+    padding: 28px 0 26px;
+  }
+
+  .section {
+    padding: 40px 0;
+  }
+
+  .process-step {
+    padding: 20px 18px;
+  }
+
+  /* Botones CTA inferiores uniformes a ancho completo */
+  .section-cta-row,
+  .page-cta-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .section-cta-row .btn,
+  .page-cta-actions .btn {
+    width: 100%;
+    min-height: 46px;
+    justify-content: center;
+  }
+
+  /* 3. Asistente 3 clics en una sola fila de pasos y scroll limpio */
+  .quiz-section {
+    scroll-margin-top: 72px;
+    padding: 8px 0 40px;
+  }
+
+  .quiz-card {
+    padding: 20px 16px;
+    border-radius: 22px;
+  }
+
+  .quiz-steps {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .quiz-step-pill {
+    justify-content: center;
+    text-align: center;
+    padding: 7px 6px;
+    font-size: 0.72rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .quiz-option-btn {
+    padding: 14px 15px;
+  }
+
+  .quiz-back-btn {
+    min-height: 42px;
+    padding: 8px 14px;
+  }
+
+  .quiz-result-actions {
+    flex-direction: column;
+  }
+
+  .quiz-result-actions .btn {
+    width: 100%;
+    min-height: 48px;
+  }
+
+  /* Marcas en franja de confianza como chips uniformes */
+  .home-brands-logos {
+    gap: 8px;
+  }
+
+  .home-brand-word {
+    font-size: 0.75rem;
+    padding: 5px 10px;
+    border-radius: 999px;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-light);
+    opacity: 0.92;
+  }
+
+  [data-theme="dark"] .home-brand-word {
+    background: rgba(255, 255, 255, 0.05);
+    border-color: rgba(255, 255, 255, 0.1);
+  }
+
+  /* 4. Cotizador más compacto y táctil en celular */
+  .quoter-form-card {
+    padding: 16px 14px;
+    gap: 16px;
+  }
+
+  .quoter-form-card .form-group + .form-group {
+    padding-top: 14px;
+  }
+
+  .choice-btn {
+    padding: 11px 12px;
+    min-height: 46px;
+  }
+
+  /* Opciones cortas en 3 columnas para evitar scroll excesivo */
+  [data-choice-group="dias"] {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 8px;
+  }
+
+  [data-choice-group="dias"] .choice-btn {
+    padding: 10px 6px;
+    text-align: center;
+    align-items: center;
+  }
+
+  [data-choice-group="dias"] .choice-btn strong {
+    font-size: 0.84rem;
+  }
+
+  [data-choice-group="dias"] .choice-btn span {
+    font-size: 0.7rem;
+  }
+
+  /* Slider de cámaras cómodo para el pulgar */
+  .stepper-btn {
+    width: 44px;
+    height: 44px;
+  }
+
+  #camera-slider {
+    height: 8px;
+  }
+
+  #camera-slider::-webkit-slider-thumb {
+    width: 24px;
+    height: 24px;
+  }
+
+  #camera-slider::-moz-range-thumb {
+    width: 24px;
+    height: 24px;
+  }
+
+  .camera-count-badge {
+    margin-inline: auto;
+  }
+
+  /* Resumen técnico limpio */
+  .quoter-summary-card {
+    padding: 20px 16px;
+  }
+
+  .summary-top {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .spec-row {
+    gap: 8px;
+    align-items: flex-start;
+  }
+
+  .spec-row span {
+    font-size: 0.82rem;
+  }
+
+  .spec-row strong {
+    font-size: 0.84rem;
+    text-align: right;
+  }
+
+  #quoter-wa-btn,
+  #btn-download-pdf {
+    min-height: 48px;
+    font-size: 0.9rem;
+    white-space: nowrap;
+  }
+
+  /* 5. Galería Trabajos: filtros deslizables tipo app + slider más alto + lightbox limpio */
+  .gallery-filters {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding-bottom: 4px;
+    margin-inline: -16px;
+    padding-inline: 16px;
+    gap: 8px;
+  }
+
+  .gallery-filters::-webkit-scrollbar {
+    display: none;
+  }
+
+  .gallery-filters .filter-btn {
+    flex-shrink: 0;
+    min-height: 44px;
+    padding: 10px 16px;
+  }
+
+  .ba-slider {
+    aspect-ratio: 16 / 10;
+    min-height: 215px;
+  }
+
+  .lightbox-close {
+    width: 44px;
+    height: 44px;
+  }
+
+  .lightbox-footer {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+
+  .lightbox-footer .btn {
+    width: 100%;
+    min-height: 44px;
+    justify-content: center;
+  }
+
+  /* 6. Cero colisiones entre Footer, Botón WhatsApp y Banner de Cookies */
+  .floating-contact-stack {
+    right: 14px;
+    bottom: calc(14px + env(safe-area-inset-bottom));
+  }
+
+  .wa-float {
+    width: 50px;
+    height: 50px;
+  }
+
+  .cookie-banner {
+    left: 12px;
+    right: 74px;
+    bottom: calc(14px + env(safe-area-inset-bottom));
+    padding: 12px 14px;
+    border-radius: 16px;
+    gap: 10px;
+  }
+
+  .cookie-banner p {
+    font-size: 0.78rem;
+    line-height: 1.45;
+  }
+
+  .cookie-actions .btn {
+    min-height: 38px;
+    padding: 7px 12px;
+    font-size: 0.78rem;
+  }
+
+  .site-footer {
+    padding-bottom: calc(96px + env(safe-area-inset-bottom)) !important;
+  }
+
+  .footer-links a,
+  .footer-legal-links a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 36px;
+  }
+
+  /* 7. Acceso / Login ajustado para entrar completo en 1 pantalla móvil */
+  body.portal-page .portal-main {
+    padding-top: 16px;
+    padding-bottom: calc(36px + env(safe-area-inset-bottom));
+  }
+
+  .auth-shell {
+    border-radius: 22px;
+  }
+
+  .auth-shell .auth-card {
+    padding: 20px 18px 18px;
+  }
+
+  .auth-shell .auth-header {
+    text-align: center;
+    margin-bottom: 16px;
+  }
+
+  .auth-mobile-emblem {
+    margin-inline: auto;
+    margin-bottom: 10px;
+    width: 54px;
+    height: 54px;
+    border-radius: 50%;
+    box-shadow: 0 8px 22px rgba(37, 99, 235, 0.16);
+  }
+
+  [data-theme="dark"] .auth-mobile-emblem {
+    background: radial-gradient(circle, rgba(255, 255, 255, 0.94) 0%, rgba(186, 230, 253, 0.35) 100%);
+    border-color: rgba(125, 211, 252, 0.55);
+    box-shadow: 0 0 24px rgba(56, 189, 248, 0.28);
+  }
+
+  .auth-shell .auth-header h1 {
+    font-size: 1.42rem;
+    margin-bottom: 4px;
+  }
+
+  .auth-shell .auth-header p {
+    font-size: 0.84rem;
+  }
+
+  .auth-shell .auth-tabs {
+    margin-bottom: 16px;
+  }
+
+  .auth-shell .auth-tab {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  body.portal-page .portal-form {
+    gap: 12px;
+  }
+
+  .password-toggle {
+    width: 44px;
+    height: 44px;
+    right: 2px;
+  }
+
+  .auth-security-note {
+    margin-top: 14px;
+    padding-top: 12px;
+    font-size: 0.74rem;
+  }
+}
+
+@media (max-width: 420px) {
+  /* Evita "Servic..." y "Servicio Integral..." en teléfonos de 360px */
+  .brand-sub {
+    display: none;
+  }
+
+  .brand-name {
+    font-size: 0.86rem;
+  }
+
+  body.portal-page .brand-name {
+    font-size: 0.82rem;
+  }
 }
