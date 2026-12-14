@@ -162,7 +162,7 @@ function obtenerEstiloEstadoExcel(estadoTexto) {
   return { bg: "E2E8F0", fg: "475569" }; // Gris descartado/neutro
 }
 
-function exportarCSV(filename, headers, rows, sheetName = "Datos", sections = []) {
+function exportarExcel(filename, headers, rows, sheetName = "Datos", sections = []) {
   // 1. Archivo Excel nativo (.xlsx) con diseño corporativo de secciones a color, bordes, cebra y semáforo de estados
   if (typeof window.XLSX !== "undefined") {
     const colCount = headers.length;
@@ -1841,7 +1841,7 @@ function inicializarPortal() {
     }
   });
 
-  // Exportar CSV (Cotizaciones e Instalaciones — Excel-ready UTF-8 con BOM)
+  // Exportar Excel (.xlsx) corporativo con colores y respaldo CSV sin conexión
   const mostrarFeedbackExport = (btn, mensaje) => {
     const span = btn ? btn.querySelector("span") : null;
     if (!span) return;
@@ -1902,7 +1902,7 @@ function inicializarPortal() {
         { title: "Sistema Cotizado", start: 5, end: 11, bannerBg: "2563EB", subBg: "E0F2FE", subFg: "0369A1" },
         { title: "Estimado y Estado", start: 12, end: 14, bannerBg: "0F766E", subBg: "CCFBF1", subFg: "115E59" },
       ];
-      exportarCSV(`cotizaciones-sipv-${hoyStr}.xlsx`, headers, rows, "Cotizaciones", sections);
+      exportarExcel(`cotizaciones-sipv-${hoyStr}.xlsx`, headers, rows, "Cotizaciones", sections);
       mostrarFeedbackExport(btnExportQuotes, "Excel descargado");
     });
   }
@@ -1949,7 +1949,7 @@ function inicializarPortal() {
         { title: "Equipos y Servicio", start: 5, end: 7, bannerBg: "2563EB", subBg: "E0F2FE", subFg: "0369A1" },
         { title: "Garantía y Mantenimiento", start: 8, end: 11, bannerBg: "0F766E", subBg: "CCFBF1", subFg: "115E59" },
       ];
-      exportarCSV(`instalaciones-sipv-${hoyStr}.xlsx`, headers, rows, "Instalaciones", sections);
+      exportarExcel(`instalaciones-sipv-${hoyStr}.xlsx`, headers, rows, "Instalaciones", sections);
       mostrarFeedbackExport(btnExportInst, "Excel descargado");
     });
   }
