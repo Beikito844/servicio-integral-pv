@@ -8,7 +8,12 @@
   <meta name="robots" content="index, follow" />
   <link rel="canonical" href="https://beikito844.github.io/servicio-integral-pv/" />
   <link rel="icon" type="image/png" href="assets/logo.png" />
-  <link rel="apple-touch-icon" href="assets/logo.png" />
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#2563eb" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Integral PV" />
+  <link rel="apple-touch-icon" href="assets/icon-192.png" />
 
   <!-- Vista previa profesional para WhatsApp / Redes (Open Graph) -->
   <meta property="og:type" content="website" />
@@ -60,7 +65,7 @@
       } catch (e) {}
     })();
   </script>
-  <link rel="stylesheet" href="css/styles.css?v=20261214b" />
+  <link rel="stylesheet" href="css/styles.css?v=20261214c" />
 </head>
 <body>
   <!-- Header flotante -->
@@ -307,6 +312,201 @@
       </div>
     </section>
 
+    <!-- Asistente rápido interactivo: ¿Qué sistema necesitas? -->
+    <section id="asistente-sistema" class="quiz-section" aria-labelledby="quiz-heading">
+      <div class="container">
+        <div class="quiz-card">
+          <div class="quiz-header">
+            <span class="quiz-eyebrow">
+              <span class="home-pill-dot" aria-hidden="true"></span>
+              <span>Asistente rápido · 3 clics</span>
+            </span>
+            <h2 id="quiz-heading" class="quiz-title">¿Qué sistema necesitas?</h2>
+            <p class="quiz-subtitle">Responde 3 preguntas rápidas y te llevamos al cotizador ya preconfigurado.</p>
+          </div>
+
+          <div class="quiz-progress" aria-label="Progreso del asistente">
+            <div class="quiz-step-pills" role="list">
+              <span class="quiz-step-pill is-active" data-quiz-pill="1" role="listitem">1. Inmueble</span>
+              <span class="quiz-step-pill" data-quiz-pill="2" role="listitem">2. Modalidad</span>
+              <span class="quiz-step-pill" data-quiz-pill="3" role="listitem">3. Cobertura</span>
+            </div>
+            <div class="quiz-progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="33" aria-label="Paso actual del asistente">
+              <div id="quiz-progress-fill" class="quiz-progress-fill" style="width: 33.33%;"></div>
+            </div>
+          </div>
+
+          <!-- Paso 1: Inmueble -->
+          <div class="quiz-step is-active" data-quiz-step="1">
+            <p class="quiz-question">1. ¿Qué tipo de inmueble deseas proteger?</p>
+            <div class="quiz-options" role="group" aria-label="Tipo de inmueble">
+              <button type="button" class="quiz-option-btn" data-quiz-field="inmueble" data-quiz-value="casa">
+                <span class="quiz-option-icon" aria-hidden="true">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/><path d="M9 20v-6h6v6"/></svg>
+                </span>
+                <span class="quiz-option-body">
+                  <strong>Casa / Apartamento</strong>
+                  <span>Residencial · Accesos, sala y áreas clave</span>
+                </span>
+                <span class="quiz-option-arrow" aria-hidden="true">→</span>
+              </button>
+
+              <button type="button" class="quiz-option-btn" data-quiz-field="inmueble" data-quiz-value="comercio">
+                <span class="quiz-option-icon" aria-hidden="true">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l1-5h16l1 5"/><path d="M4 9v11h16V9"/><path d="M9 20v-6h6v6"/></svg>
+                </span>
+                <span class="quiz-option-body">
+                  <strong>Local Comercial / Oficina</strong>
+                  <span>Caja, inventario, entrada y atención</span>
+                </span>
+                <span class="quiz-option-arrow" aria-hidden="true">→</span>
+              </button>
+
+              <button type="button" class="quiz-option-btn" data-quiz-field="inmueble" data-quiz-value="edificio">
+                <span class="quiz-option-icon" aria-hidden="true">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><line x1="9" y1="7" x2="9" y2="7.01"/><line x1="15" y1="7" x2="15" y2="7.01"/><line x1="9" y1="11" x2="9" y2="11.01"/><line x1="15" y1="11" x2="15" y2="11.01"/><line x1="9" y1="15" x2="9" y2="15.01"/><line x1="15" y1="15" x2="15" y2="15.01"/></svg>
+                </span>
+                <span class="quiz-option-body">
+                  <strong>Edificio / Condominio / Galpón</strong>
+                  <span>Perímetro, estacionamiento y áreas comunes</span>
+                </span>
+                <span class="quiz-option-arrow" aria-hidden="true">→</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Paso 2: Modalidad -->
+          <div class="quiz-step" data-quiz-step="2" hidden>
+            <p class="quiz-question">2. ¿Bajo qué modalidad prefieres tu sistema?</p>
+            <div class="quiz-options" role="group" aria-label="Modalidad del servicio">
+              <button type="button" class="quiz-option-btn" data-quiz-field="modalidad" data-quiz-value="alquiler">
+                <span class="quiz-option-icon" aria-hidden="true">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                </span>
+                <span class="quiz-option-body">
+                  <strong>Alquiler Mensual</strong>
+                  <span>Mantenimiento incluido, sin descapitalizarte</span>
+                </span>
+                <span class="quiz-option-arrow" aria-hidden="true">→</span>
+              </button>
+
+              <button type="button" class="quiz-option-btn" data-quiz-field="modalidad" data-quiz-value="financiamiento">
+                <span class="quiz-option-icon" aria-hidden="true">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+                </span>
+                <span class="quiz-option-body">
+                  <strong>Financiamiento en cuotas</strong>
+                  <span>Pagos flexibles a tu medida</span>
+                </span>
+                <span class="quiz-option-arrow" aria-hidden="true">→</span>
+              </button>
+
+              <button type="button" class="quiz-option-btn" data-quiz-field="modalidad" data-quiz-value="instalacion">
+                <span class="quiz-option-icon" aria-hidden="true">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>
+                </span>
+                <span class="quiz-option-body">
+                  <strong>Suministro e Instalación</strong>
+                  <span>Sistema completo instalado y configurado</span>
+                </span>
+                <span class="quiz-option-arrow" aria-hidden="true">→</span>
+              </button>
+            </div>
+            <div class="quiz-step-nav">
+              <button type="button" class="quiz-back-btn" data-quiz-back>← Atrás</button>
+            </div>
+          </div>
+
+          <!-- Paso 3: Cobertura -->
+          <div class="quiz-step" data-quiz-step="3" hidden>
+            <p class="quiz-question">3. ¿Cuántas áreas deseas cubrir?</p>
+            <div class="quiz-options" role="group" aria-label="Nivel de cobertura">
+              <button type="button" class="quiz-option-btn" data-quiz-field="cobertura" data-quiz-value="4">
+                <span class="quiz-option-icon" aria-hidden="true">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></svg>
+                </span>
+                <span class="quiz-option-body">
+                  <strong>Básico · 2 a 4 áreas</strong>
+                  <span>Accesos principales y puntos críticos</span>
+                </span>
+                <span class="quiz-option-arrow" aria-hidden="true">→</span>
+              </button>
+
+              <button type="button" class="quiz-option-btn" data-quiz-field="cobertura" data-quiz-value="8">
+                <span class="quiz-option-icon" aria-hidden="true">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+                </span>
+                <span class="quiz-option-body">
+                  <strong>Intermedio · 5 a 8 áreas</strong>
+                  <span>Cobertura interior y exterior equilibrada</span>
+                </span>
+                <span class="quiz-option-arrow" aria-hidden="true">→</span>
+              </button>
+
+              <button type="button" class="quiz-option-btn" data-quiz-field="cobertura" data-quiz-value="12">
+                <span class="quiz-option-icon" aria-hidden="true">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
+                </span>
+                <span class="quiz-option-body">
+                  <strong>Amplio · 9 a 16 áreas</strong>
+                  <span>Vigilancia perimetral y múltiples zonas</span>
+                </span>
+                <span class="quiz-option-arrow" aria-hidden="true">→</span>
+              </button>
+            </div>
+            <div class="quiz-step-nav">
+              <button type="button" class="quiz-back-btn" data-quiz-back>← Atrás</button>
+            </div>
+          </div>
+
+          <!-- Resultado recomendado -->
+          <div id="quiz-result" class="quiz-result" hidden aria-live="polite">
+            <div class="quiz-result-top">
+              <div class="quiz-result-heading">
+                <span id="quiz-res-badge" class="quiz-res-badge">Recomendación lista</span>
+                <h3 id="quiz-res-title" class="quiz-res-title">Sistema recomendado</h3>
+                <p id="quiz-res-subtitle" class="quiz-res-subtitle"></p>
+              </div>
+              <div class="quiz-res-price-box">
+                <span id="quiz-res-mode" class="quiz-res-mode">Alquiler Mensual</span>
+                <strong id="quiz-res-price" class="quiz-res-price">$90 – $105 USD / mes</strong>
+                <span class="quiz-res-price-note">Estimado referencial</span>
+              </div>
+            </div>
+
+            <div class="quiz-res-specs">
+              <div class="quiz-res-spec">
+                <span>Cámaras y tecnología</span>
+                <strong id="quiz-res-cams">4 cámaras · Analógica HD 1080p</strong>
+              </div>
+              <div class="quiz-res-spec">
+                <span>Grabador sugerido</span>
+                <strong id="quiz-res-recorder">DVR de 4 canales</strong>
+              </div>
+              <div class="quiz-res-spec">
+                <span>Almacenamiento</span>
+                <strong id="quiz-res-disk">2 TB (~15 días)</strong>
+              </div>
+            </div>
+
+            <p class="quiz-ups-note">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+              <span><strong>Respaldo eléctrico recomendado:</strong> podemos sumar UPS / mini-UPS para mantener tus cámaras grabando durante cortes de luz.</span>
+            </p>
+
+            <div class="quiz-result-actions">
+              <a id="quiz-cta-cotizador" href="cotizador.html" class="btn btn-pill btn-hero-apple">
+                <span>Abrir en el Cotizador preconfigurado →</span>
+              </a>
+              <button id="quiz-reset-btn" type="button" class="btn btn-pill btn-hero-soft">
+                Volver a empezar
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- Franja minimalista de confianza y marcas aliadas -->
     <section class="home-trust-band" aria-label="Respaldo y marcas con las que trabajamos">
       <div class="container">
@@ -415,6 +615,6 @@
     ><svg width="28" height="28" viewBox="0 0 32 32" fill="currentColor" aria-hidden="true"><path d="M16.04 2.67c-7.35 0-13.33 5.98-13.33 13.33 0 2.35.61 4.65 1.78 6.67L2.6 29.53l7.03-1.84a13.28 13.28 0 0 0 6.41 1.64h.01c7.35 0 13.33-5.98 13.33-13.33 0-3.56-1.39-6.91-3.91-9.43a13.26 13.26 0 0 0-9.43-3.9zm0 24.41h-.01a11.04 11.04 0 0 1-5.63-1.54l-.4-.24-4.17 1.09 1.11-4.07-.26-.42a11.03 11.03 0 0 1-1.7-5.9c0-6.11 4.97-11.08 11.09-11.08 2.96 0 5.74 1.15 7.83 3.25a11.02 11.02 0 0 1 3.25 7.83c0 6.11-4.97 11.08-11.11 11.08zm6.08-8.3c-.33-.17-1.97-.97-2.28-1.08-.31-.11-.53-.17-.75.17-.22.33-.86 1.08-1.06 1.3-.19.22-.39.25-.72.08-.33-.17-1.41-.52-2.68-1.65-.99-.88-1.66-1.97-1.85-2.3-.19-.33-.02-.51.15-.68.15-.15.33-.39.5-.58.17-.19.22-.33.33-.56.11-.22.06-.42-.03-.58-.08-.17-.75-1.81-1.03-2.47-.27-.65-.55-.56-.75-.57h-.64c-.22 0-.58.08-.89.42-.31.33-1.17 1.14-1.17 2.78 0 1.64 1.19 3.22 1.36 3.45.17.22 2.35 3.59 5.69 5.03.8.34 1.42.55 1.9.7.8.25 1.53.22 2.11.13.64-.1 1.97-.81 2.25-1.58.28-.78.28-1.45.19-1.58-.08-.14-.31-.22-.64-.39z"/></svg></a>
   </div>
 
-  <script src="js/app.js?v=20261214b"></script>
+  <script src="js/app.js?v=20261214c"></script>
 </body>
 </html>

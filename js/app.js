@@ -107,19 +107,19 @@ function calcularDiscoTB(camaras, tecnologia, dias) {
   return 8;
 }
 
-function calcularCotizacion() {
+function calcularCotizacion(targetState = state) {
   const cfg = NEGOCIO_CONFIG.cotizador;
-  const tech = cfg.camaraPorTecnologia[state.tecnologia];
-  const ubi = cfg.ubicacionMultiplicador[state.ubicacion];
-  const inm = cfg.inmuebleMultiplicador[state.inmueble];
+  const tech = cfg.camaraPorTecnologia[targetState.tecnologia];
+  const ubi = cfg.ubicacionMultiplicador[targetState.ubicacion];
+  const inm = cfg.inmuebleMultiplicador[targetState.inmueble];
 
-  const canales = calcularCanales(state.camaras);
-  const discoTB = calcularDiscoTB(state.camaras, state.tecnologia, state.dias);
-  const esAlquiler = state.modalidad === "alquiler";
-  const esFinanciamiento = state.modalidad === "financiamiento";
+  const canales = calcularCanales(targetState.camaras);
+  const discoTB = calcularDiscoTB(targetState.camaras, targetState.tecnologia, targetState.dias);
+  const esAlquiler = targetState.modalidad === "alquiler";
+  const esFinanciamiento = targetState.modalidad === "financiamiento";
 
   const costoCamaras =
-    state.camaras *
+    targetState.camaras *
     (esAlquiler ? tech.precioAlquilerMes : tech.precioCompra) *
     ubi.factor *
     inm.factor;
@@ -134,7 +134,8 @@ function calcularCotizacion() {
 
   let costoExtras = 0;
   const extrasNombres = [];
-  state.extras.forEach((key) => {
+  const extrasSet = targetState.extras || new Set();
+  extrasSet.forEach((key) => {
     const item = cfg.extras[key];
     if (item) {
       costoExtras += esAlquiler ? item.alquilerMes : item.compra;
@@ -146,12 +147,12 @@ function calcularCotizacion() {
   const rangoMin = Math.round((subtotal * 0.92) / 5) * 5;
   const rangoMax = Math.round((subtotal * 1.1) / 5) * 5;
 
-  const tipoGrabador = state.tecnologia === "hd" ? "DVR" : "NVR";
+  const tipoGrabador = targetState.tecnologia === "hd" ? "DVR" : "NVR";
 
   return {
     esAlquiler,
     esFinanciamiento,
-    modalidad: state.modalidad,
+    modalidad: targetState.modalidad,
     canales,
     tipoGrabador,
     discoTB,
@@ -369,6 +370,88 @@ function inicializarCotizador() {
     btnSendWa.addEventListener("click", () => {
       registrarCotizacionEnSupabase("whatsapp");
     });
+  }
+
+  // Pre-configuración desde URLSearchParams (ej. desde el Asistente rápido)
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const modalidadMap = {
+      alquiler: "alquiler",
+      financiamiento: "financiamiento",
+      suministro: "suministro",
+      instalacion: "suministro",
+    };
+    const inmuebleMap = {
+      casa: "casa",
+      local: "local",
+      comercio: "local",
+      galpon: "galpon",
+      edificio: "galpon",
+    };
+    const tecnologiasValidas = new Set(["hd", "ip", "mixta"]);
+    const ubicacionesValidas = new Set(["interior", "mixto", "exterior"]);
+    const diasValidos = new Set([7, 15, 30]);
+
+    const pModalidad = (params.get("modalidad") || "").toLowerCase();
+    if (modalidadMap[pModalidad]) {
+      state.modalidad = modalidadMap[pModalidad];
+    }
+
+    const pInmueble = (params.get("inmueble") || "").toLowerCase();
+    if (inmuebleMap[pInmueble]) {
+      state.inmueble = inmuebleMap[pInmueble];
+    }
+
+    const pCamaras = Number(params.get("camaras"));
+    if (Number.isInteger(pCamaras) && pCamaras >= 2 && pCamaras <= 32) {
+      state.camaras = pCamaras;
+    }
+
+    const pTecnologia = (params.get("tecnologia") || "").toLowerCase();
+    if (tecnologiasValidas.has(pTecnologia)) {
+      state.tecnologia = pTecnologia;
+    }
+
+    const pUbicacion = (params.get("ubicacion") || "").toLowerCase();
+    if (ubicacionesValidas.has(pUbicacion)) {
+      state.ubicacion = pUbicacion;
+    }
+
+    const pDias = Number(params.get("dias"));
+    if (diasValidos.has(pDias)) {
+      state.dias = pDias;
+    }
+
+    // Sincronizar UI con el estado actual
+    document.querySelectorAll("[data-choice-group]").forEach((group) => {
+      const field = group.dataset.choiceGroup;
+      const expected = String(state[field]);
+      group.querySelectorAll(".choice-btn").forEach((btn) => {
+        const isMatch = btn.dataset.value === expected;
+        btn.classList.toggle("is-active", isMatch);
+        btn.setAttribute("aria-pressed", String(isMatch));
+      });
+    });
+
+    slider.value = state.camaras;
+    if (countBadge) {
+      countBadge.textContent = `${state.camaras} cámaras`;
+    }
+
+    if (params.get("from") === "asistente") {
+      const prefillBanner = document.getElementById("quoter-prefill-banner");
+      const prefillClose = document.getElementById("quoter-prefill-close");
+      if (prefillBanner) {
+        prefillBanner.hidden = false;
+        if (prefillClose) {
+          prefillClose.addEventListener("click", () => {
+            prefillBanner.hidden = true;
+          });
+        }
+      }
+    }
+  } catch {
+    // Ignorar errores de parseo de query string
   }
 
   actualizarResumenCotizador();
@@ -837,6 +920,7 @@ function inicializarAnimaciones() {
   const selectors = [
     ".home-showcase-photo",
     ".hub-link-card",
+    ".quiz-card",
     ".home-trust-card",
     ".service-card",
     ".process-step",
@@ -985,14 +1069,221 @@ function inicializarFormularioInspeccion() {
   });
 }
 
+function inicializarAsistente() {
+  const section = document.getElementById("asistente-sistema");
+  if (!section) return;
+
+  const steps = Array.from(section.querySelectorAll("[data-quiz-step]"));
+  const pills = Array.from(section.querySelectorAll("[data-quiz-pill]"));
+  const progressFill = document.getElementById("quiz-progress-fill");
+  const progressTrack = section.querySelector(".quiz-progress-track");
+  const resultBox = document.getElementById("quiz-result");
+  const resetBtn = document.getElementById("quiz-reset-btn");
+
+  const resTitle = document.getElementById("quiz-res-title");
+  const resSubtitle = document.getElementById("quiz-res-subtitle");
+  const resMode = document.getElementById("quiz-res-mode");
+  const resPrice = document.getElementById("quiz-res-price");
+  const resCams = document.getElementById("quiz-res-cams");
+  const resRecorder = document.getElementById("quiz-res-recorder");
+  const resDisk = document.getElementById("quiz-res-disk");
+  const ctaLink = document.getElementById("quiz-cta-cotizador");
+
+  const quizState = {
+    inmueble: null,  // "casa" | "comercio" | "edificio"
+    modalidad: null, // "alquiler" | "financiamiento" | "instalacion"
+    cobertura: null, // "4" | "8" | "12"
+  };
+
+  let pasoActual = 1;
+
+  const actualizarProgreso = (paso) => {
+    const esResultado = paso === 4;
+    const porcentaje = esResultado ? 100 : Math.round((paso / 3) * 100);
+
+    if (progressFill) {
+      progressFill.style.width = `${porcentaje}%`;
+    }
+    if (progressTrack) {
+      progressTrack.setAttribute("aria-valuenow", String(porcentaje));
+    }
+
+    pills.forEach((pill) => {
+      const num = Number(pill.dataset.quizPill);
+      pill.classList.toggle("is-active", !esResultado && num === paso);
+      pill.classList.toggle("is-done", esResultado || num < paso);
+    });
+  };
+
+  const mostrarPaso = (paso) => {
+    pasoActual = paso;
+    const esResultado = paso === 4;
+
+    steps.forEach((stepEl) => {
+      const num = Number(stepEl.dataset.quizStep);
+      const activo = !esResultado && num === paso;
+      stepEl.hidden = !activo;
+      stepEl.classList.toggle("is-active", activo);
+    });
+
+    if (resultBox) {
+      resultBox.hidden = !esResultado;
+      resultBox.classList.toggle("is-active", esResultado);
+    }
+
+    actualizarProgreso(paso);
+  };
+
+  const renderizarResultado = () => {
+    const inmuebleMap = {
+      casa: "casa",
+      comercio: "local",
+      edificio: "galpon",
+    };
+    const modalidadMap = {
+      alquiler: "alquiler",
+      financiamiento: "financiamiento",
+      instalacion: "suministro",
+    };
+    const nombresSistema = {
+      casa: "Sistema Residencial",
+      comercio: "Sistema Comercial",
+      edificio: "Sistema Corporativo / Perimetral",
+    };
+    const modalidadLabels = {
+      alquiler: "Alquiler Mensual",
+      financiamiento: "Financiamiento en cuotas",
+      suministro: "Suministro e Instalación",
+    };
+
+    const inmueble = inmuebleMap[quizState.inmueble] || "casa";
+    const modalidad = modalidadMap[quizState.modalidad] || "alquiler";
+    const camaras = Number(quizState.cobertura) || 4;
+    const tecnologia = quizState.inmueble === "casa" && camaras <= 4 ? "hd" : "ip";
+    const ubicacion = quizState.inmueble === "edificio" ? "exterior" : "mixto";
+    const dias = camaras >= 12 || (quizState.inmueble === "edificio" && camaras >= 8) ? 30 : 15;
+
+    const res = calcularCotizacion({
+      modalidad,
+      inmueble,
+      camaras,
+      tecnologia,
+      ubicacion,
+      dias,
+      extras: new Set(),
+    });
+
+    const periodo = res.esAlquiler ? " / mes" : "";
+    const techTag = tecnologia === "hd" ? "HD 1080p" : "IP Alta Definición";
+    const baseTitulo = nombresSistema[quizState.inmueble] || "Sistema CCTV";
+
+    if (resTitle) {
+      resTitle.textContent = `${baseTitulo} · ${camaras} Cámaras ${techTag}`;
+    }
+    if (resSubtitle) {
+      resSubtitle.textContent = `Configuración sugerida para ${res.inmNombre} con vista en vivo 24/7 desde tu celular.`;
+    }
+    if (resMode) {
+      resMode.textContent = modalidadLabels[modalidad] || "Alquiler Mensual";
+    }
+    if (resPrice) {
+      resPrice.textContent = `${formatoUSD(res.rangoMin)} – ${formatoUSD(res.rangoMax)} USD${periodo}`;
+    }
+    if (resCams) {
+      resCams.textContent = `${camaras} cámaras · ${res.techNombre}`;
+    }
+    if (resRecorder) {
+      resRecorder.textContent = `${res.tipoGrabador} de ${res.canales} canales`;
+    }
+    if (resDisk) {
+      resDisk.textContent = `${res.discoTB} TB Vigilancia (~${dias} días)`;
+    }
+
+    if (ctaLink) {
+      const qs = new URLSearchParams({
+        modalidad,
+        inmueble,
+        camaras: String(camaras),
+        tecnologia,
+        ubicacion,
+        dias: String(dias),
+        from: "asistente",
+      });
+      ctaLink.href = `cotizador.html?${qs.toString()}`;
+    }
+
+    mostrarPaso(4);
+  };
+
+  section.querySelectorAll(".quiz-option-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const field = btn.dataset.quizField;
+      const value = btn.dataset.quizValue;
+      if (!field || !value) return;
+
+      quizState[field] = value;
+
+      const stepEl = btn.closest("[data-quiz-step]");
+      if (stepEl) {
+        stepEl.querySelectorAll(".quiz-option-btn").forEach((other) => {
+          other.classList.remove("is-selected");
+          other.setAttribute("aria-pressed", "false");
+        });
+      }
+      btn.classList.add("is-selected");
+      btn.setAttribute("aria-pressed", "true");
+
+      if (pasoActual === 1) {
+        mostrarPaso(2);
+      } else if (pasoActual === 2) {
+        mostrarPaso(3);
+      } else {
+        renderizarResultado();
+      }
+    });
+  });
+
+  section.querySelectorAll("[data-quiz-back]").forEach((backBtn) => {
+    backBtn.addEventListener("click", () => {
+      if (pasoActual > 1 && pasoActual <= 3) {
+        mostrarPaso(pasoActual - 1);
+      }
+    });
+  });
+
+  if (resetBtn) {
+    resetBtn.addEventListener("click", () => {
+      quizState.inmueble = null;
+      quizState.modalidad = null;
+      quizState.cobertura = null;
+      section.querySelectorAll(".quiz-option-btn").forEach((btn) => {
+        btn.classList.remove("is-selected");
+        btn.setAttribute("aria-pressed", "false");
+      });
+      mostrarPaso(1);
+    });
+  }
+
+  mostrarPaso(1);
+}
+
 document.addEventListener("DOMContentLoaded", () => {
   inicializarTema();
   inicializarCookiesYAnalitica();
   inicializarMenuMovil();
   inicializarPaquetes();
+  inicializarAsistente();
   inicializarCotizador();
   inicializarGaleria();
   inicializarAntesDespues();
   inicializarFormularioInspeccion();
   inicializarAnimaciones();
 });
+
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js").catch(() => {
+      // Ignorar si el navegador o entorno no permite registrar el Service Worker
+    });
+  });
+}
