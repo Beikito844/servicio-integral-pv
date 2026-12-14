@@ -119,7 +119,7 @@ function formatoEstadoTexto(estado) {
     inactiva: "Inactiva",
     pendiente: "Pendiente",
     contactado: "En seguimiento",
-    cerrado: "Cerrado",
+    cerrado: "Aceptado",
     descartado: "Descartado",
     abierta: "Abierta",
     en_proceso: "En proceso",
@@ -150,7 +150,7 @@ function normalizarZonaCaracas(raw) {
 
 function obtenerEstiloEstadoExcel(estadoTexto) {
   const norm = String(estadoTexto || "").toLowerCase();
-  if (norm.includes("cerrad") || norm.includes("activ") || norm.includes("resuelt")) {
+  if (norm.includes("aceptad") || norm.includes("cerrad") || norm.includes("activ") || norm.includes("resuelt")) {
     return { bg: "DCFCE7", fg: "166534" }; // Verde esmeralda
   }
   if (norm.includes("seguimiento") || norm.includes("contactad") || norm.includes("proceso")) {
@@ -1022,6 +1022,8 @@ const WA_ICON_SVG = '<svg width="14" height="14" viewBox="0 0 32 32" fill="curre
 
 const TRASH_ICON_SVG = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>';
 
+const SHIELD_CHECK_ICON_SVG = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>';
+
 let confirmModalCleanup = null;
 
 function abrirConfirmacionBorrado({ title, message, onConfirm }) {
@@ -1137,6 +1139,97 @@ async function eliminarCotizacionesPorIds(ids) {
   await cargarDatosAdmin();
 }
 
+function cambiarPestanaAdmin(tab) {
+  if (!tab) return;
+  document.querySelectorAll("[data-admin-tab]").forEach((b) => {
+    b.classList.toggle("is-active", b.dataset.adminTab === tab);
+  });
+  ["cotizaciones", "instalaciones", "soporte"].forEach((panel) => {
+    const el = document.getElementById(`admin-panel-${panel}`);
+    if (el) el.classList.toggle("is-hidden", panel !== tab);
+  });
+}
+
+function sumarMesesISO(fechaBase, meses) {
+  const d = new Date(fechaBase.getTime());
+  d.setMonth(d.getMonth() + meses);
+  return d.toISOString().slice(0, 10);
+}
+
+function pasarCotizacionAInstalacion(quote) {
+  if (!quote) return;
+  cambiarPestanaAdmin("instalaciones");
+
+  const panelInst = document.getElementById("admin-panel-instalaciones");
+  const details = panelInst ? panelInst.querySelector(".admin-form-collapse") : null;
+  if (details) details.open = true;
+
+  const nombreVal =
+    quote.cliente_nombre && quote.cliente_nombre.toLowerCase() !== "visitante web"
+      ? quote.cliente_nombre
+      : "";
+  const zonaVal =
+    quote.zona && !quote.zona.toLowerCase().includes("por confirmar")
+      ? quote.zona
+      : "";
+
+  const modRaw = String(quote.modalidad || "").toLowerCase();
+  let modalidadVal = "Suministro e Instalación";
+  if (modRaw.includes("alquiler")) modalidadVal = "Alquiler Mensual";
+  else if (modRaw.includes("financ")) modalidadVal = "Financiamiento";
+
+  const partesEquipos = [];
+  if (quote.camaras) {
+    partesEquipos.push(`${quote.camaras} Cámaras ${quote.tecnologia || "CCTV"}`.trim());
+  }
+  if (quote.grabador) partesEquipos.push(quote.grabador);
+  if (quote.disco_tb) partesEquipos.push(`Disco ${quote.disco_tb}TB`);
+  if (
+    quote.extras &&
+    !["ninguno", "solo sistema cctv"].includes(String(quote.extras).trim().toLowerCase())
+  ) {
+    partesEquipos.push(quote.extras);
+  }
+
+  const hoy = new Date();
+  const hoyISO = hoy.toISOString().slice(0, 10);
+  const setVal = (id, val) => {
+    const el = document.getElementById(id);
+    if (el) el.value = val;
+  };
+
+  setVal("inst-nombre", nombreVal);
+  setVal("inst-telefono", quote.cliente_telefono || "");
+  setVal("inst-email", "");
+  setVal("inst-zona", zonaVal);
+  setVal("inst-modalidad", modalidadVal);
+  setVal("inst-equipos", partesEquipos.join(" + "));
+  setVal("inst-seriales", "");
+  setVal("inst-fecha", hoyISO);
+  setVal("inst-garantia", sumarMesesISO(hoy, 12));
+  setVal("inst-mantenimiento", sumarMesesISO(hoy, 6));
+
+  const fb = document.getElementById("admin-inst-feedback");
+  if (fb) {
+    mostrarAlerta(
+      fb,
+      "Datos cargados desde la cotización aceptada. Completa correo o seriales si aplica y guarda la instalación.",
+      "info"
+    );
+  }
+
+  const form = document.getElementById("admin-inst-form");
+  if (form) {
+    form.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+  const focusTarget = !nombreVal
+    ? document.getElementById("inst-nombre")
+    : document.getElementById("inst-email") || document.getElementById("inst-seriales");
+  if (focusTarget) {
+    setTimeout(() => focusTarget.focus(), 250);
+  }
+}
+
 function obtenerDiasMantenimiento(inst, hoyMs) {
   if (!inst || !inst.proximo_mantenimiento) return null;
   const mantMs = new Date(`${inst.proximo_mantenimiento}T12:00:00`).getTime();
@@ -1156,7 +1249,7 @@ function renderAdminInsights(quotes, installations) {
     const statusDefs = [
       { key: "pendiente", label: "Pendientes", tone: "is-pendiente" },
       { key: "contactado", label: "En seguimiento", tone: "is-contactado" },
-      { key: "cerrado", label: "Cerradas", tone: "is-cerrado" },
+      { key: "cerrado", label: "Aceptadas", tone: "is-cerrado" },
       { key: "descartado", label: "Descartadas", tone: "is-descartado" },
     ];
     const countsByStatus = statusDefs.reduce((acc, item) => {
@@ -1165,7 +1258,7 @@ function renderAdminInsights(quotes, installations) {
     }, {});
     const convRate = totalQuotes > 0 ? Math.round((countsByStatus.cerrado / totalQuotes) * 100) : 0;
     if (convBadgeEl) {
-      convBadgeEl.textContent = `${convRate}% cierre`;
+      convBadgeEl.textContent = `${convRate}% aceptadas`;
       convBadgeEl.classList.toggle("is-positive", convRate > 0);
     }
 
@@ -1293,6 +1386,7 @@ function renderAdminDashboard(quotes, installations, tickets) {
       q.tecnologia,
       q.estado,
       q.estado === "contactado" ? "en seguimiento" : "",
+      q.estado === "cerrado" ? "aceptado aceptadas cerrado cerradas" : "",
       q.extras
     )
   );
@@ -1361,7 +1455,7 @@ function renderAdminDashboard(quotes, installations, tickets) {
     { key: "todas", label: "Todas", count: quoteCounts.todas },
     { key: "pendiente", label: "Pendientes", count: quoteCounts.pendiente },
     { key: "contactado", label: "En seguimiento", count: quoteCounts.contactado },
-    { key: "cerrado", label: "Cerradas", count: quoteCounts.cerrado },
+    { key: "cerrado", label: "Aceptadas", count: quoteCounts.cerrado },
   ];
   if (quoteCounts.descartado > 0 || activeQuoteFilter === "descartado") {
     quoteFilterDefs.push({ key: "descartado", label: "Descartadas", count: quoteCounts.descartado });
@@ -1395,6 +1489,13 @@ function renderAdminDashboard(quotes, installations, tickets) {
           q.cliente_telefono,
           `Hola${q.cliente_nombre ? ` ${q.cliente_nombre}` : ""}, te escribimos de Servicio Integral PV C.A. por tu cotización web de ${q.camaras} cámaras (${q.modalidad}) en ${q.zona}. ¿Deseas coordinar la inspección técnica?`
         );
+        const convertBtnHtml =
+          q.estado === "cerrado"
+            ? `<button type="button" class="btn btn-sm btn-pill admin-convert-btn" data-convert-quote-id="${q.id}" title="Cargar estos datos en el formulario de Instalaciones">
+                ${SHIELD_CHECK_ICON_SVG}
+                <span>Pasar a Instalación</span>
+              </button>`
+            : "";
         return `
         <article class="portal-item-card admin-item-card">
           <div class="portal-item-top">
@@ -1408,7 +1509,7 @@ function renderAdminDashboard(quotes, installations, tickets) {
             <select class="status-select status-select-${escapeHtml(q.estado)}" data-quote-id="${q.id}" aria-label="Estado de cotización">
               <option value="pendiente" ${q.estado === "pendiente" ? "selected" : ""}>Pendiente</option>
               <option value="contactado" ${q.estado === "contactado" ? "selected" : ""}>En seguimiento</option>
-              <option value="cerrado" ${q.estado === "cerrado" ? "selected" : ""}>Cerrado</option>
+              <option value="cerrado" ${q.estado === "cerrado" ? "selected" : ""}>Aceptado</option>
               <option value="descartado" ${q.estado === "descartado" ? "selected" : ""}>Descartado</option>
             </select>
           </div>
@@ -1423,6 +1524,7 @@ function renderAdminDashboard(quotes, installations, tickets) {
               ${WA_ICON_SVG}
               <span>Seguimiento por WhatsApp</span>
             </a>
+            ${convertBtnHtml}
             <button type="button" class="admin-trash-btn admin-trash-btn-card" data-delete-quote-id="${q.id}" data-delete-quote-name="${escapeHtml(q.cliente_nombre || "Visitante web")}" title="Eliminar esta cotización" aria-label="Eliminar cotización de ${escapeHtml(q.cliente_nombre || "Visitante web")}">
               ${TRASH_ICON_SVG}
               <span>Eliminar</span>
@@ -1450,6 +1552,14 @@ function renderAdminDashboard(quotes, installations, tickets) {
           await sb.from("cotizaciones").update({ estado: nuevoEstado }).eq("id", id);
           cargarDatosAdmin();
         }
+      });
+    });
+
+    qContainer.querySelectorAll("[data-convert-quote-id]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const id = Number(btn.dataset.convertQuoteId);
+        const quote = filteredQuotes.find((x) => Number(x.id) === id);
+        if (quote) pasarCotizacionAInstalacion(quote);
       });
     });
 
@@ -1947,14 +2057,7 @@ function inicializarPortal() {
   // Tabs del Panel Admin
   document.querySelectorAll("[data-admin-tab]").forEach((btn) => {
     btn.addEventListener("click", () => {
-      const tab = btn.dataset.adminTab;
-      document.querySelectorAll("[data-admin-tab]").forEach((b) => b.classList.remove("is-active"));
-      btn.classList.add("is-active");
-      ["cotizaciones", "instalaciones", "soporte"].forEach((panel) => {
-        document
-          .getElementById(`admin-panel-${panel}`)
-          .classList.toggle("is-hidden", panel !== tab);
-      });
+      cambiarPestanaAdmin(btn.dataset.adminTab);
     });
   });
 
