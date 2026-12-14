@@ -194,3 +194,106 @@ create policy "Solo admin actualiza solicitudes"
 update public.profiles
 set role = 'admin'
 where lower(email) = lower('beikervillarroel37@gmail.com');
+
+-- =============================================================================
+-- 5. Consulta pública sin contraseña de garantía y próximo mantenimiento
+--    Acepta códigos como 'SIPV-001', 'SIPV-2026-001' o numérico '1'.
+--    Devuelve ÚNICAMENTE campos no sensibles (sin teléfonos, correos ni dirección exacta).
+-- =============================================================================
+create or replace function public.consultar_garantia_por_codigo(p_codigo text)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = public
+as $$
+declare
+  v_norm text;
+  v_match text[];
+  v_id bigint;
+  v_inst public.instalaciones%rowtype;
+  v_codigo_fmt text;
+  v_cliente_parts text[];
+  v_cliente_etiqueta text;
+  v_zona_parts text[];
+  v_zona_publica text;
+begin
+  v_norm := upper(trim(coalesce(p_codigo, '')));
+  if v_norm = '' or length(v_norm) > 40 then
+    return null;
+  end if;
+
+  -- Normaliza espacios o guiones bajos a guión simple
+  v_norm := regexp_replace(v_norm, '[\s_]+', '-', 'g');
+
+  -- Acepta SIPV-001, SIPV-2026-001, #001 o 1
+  v_match := regexp_match(v_norm, '^(?:SIPV-(?:20\d{2}-)?)?#?0*(\d{1,9})$');
+  if v_match is null or v_match[1] is null then
+    return null;
+  end if;
+
+  v_id := v_match[1]::bigint;
+  if v_id <= 0 then
+    return null;
+  end if;
+
+  select *
+  into v_inst
+  from public.instalaciones
+  where id = v_id
+  limit 1;
+
+  if not found then
+    return null;
+  end if;
+
+  -- Código formateado sin truncar IDs >= 1000
+  v_codigo_fmt := 'SIPV-' || case
+    when length(v_inst.id::text) < 3 then lpad(v_inst.id::text, 3, '0')
+    else v_inst.id::text
+  end;
+
+  -- Etiqueta pública enmascarada (solo primer nombre + inicial o nombre de condominio/inmueble)
+  v_cliente_parts := regexp_split_to_array(trim(coalesce(v_inst.cliente_nombre, '')), '\s+');
+  if coalesce(array_length(v_cliente_parts, 1), 0) = 0 or v_cliente_parts[1] = '' then
+    v_cliente_etiqueta := 'Cliente verificado';
+  elsif v_cliente_parts[1] ~* '^(res\.?|residencias?|edif\.?|edificio|torre|condominio|c\.?c\.?|centro|local|oficina|galp[oó]n|comercial|inversiones|grupo|cl[ií]nica|colegio|farmacia)$' then
+    v_cliente_etiqueta := trim(
+      regexp_replace(
+        array_to_string(v_cliente_parts[1:least(array_length(v_cliente_parts, 1), 3)], ' '),
+        '\s*\([^)]*\)',
+        '',
+        'g'
+      )
+    );
+  elsif array_length(v_cliente_parts, 1) = 1 then
+    v_cliente_etiqueta := v_cliente_parts[1];
+  else
+    v_cliente_etiqueta := v_cliente_parts[1] || ' ' || upper(left(v_cliente_parts[2], 1)) || '.';
+  end if;
+
+  -- Zona general (si se guardó dirección con múltiples segmentos separados por coma, expone solo la zona/ciudad final)
+  v_zona_parts := regexp_split_to_array(trim(coalesce(v_inst.direccion_zona, '')), '\s*,\s*');
+  if coalesce(array_length(v_zona_parts, 1), 0) > 2 then
+    v_zona_publica := v_zona_parts[array_length(v_zona_parts, 1) - 1] || ', ' || v_zona_parts[array_length(v_zona_parts, 1)];
+  else
+    v_zona_publica := coalesce(nullif(trim(v_inst.direccion_zona), ''), 'Caracas');
+  end if;
+
+  return jsonb_build_object(
+    'codigo', v_codigo_fmt,
+    'cliente_etiqueta', v_cliente_etiqueta,
+    'modalidad', coalesce(v_inst.modalidad, ''),
+    'zona', v_zona_publica,
+    'equipos_resumen', coalesce(v_inst.equipos_resumen, ''),
+    'fecha_instalacion', v_inst.fecha_instalacion,
+    'garantia_hasta', v_inst.garantia_hasta,
+    'proximo_mantenimiento', v_inst.proximo_mantenimiento,
+    'estado', coalesce(v_inst.estado, 'activa')
+  );
+end;
+$$;
+
+revoke all on function public.consultar_garantia_por_codigo(text) from public;
+grant execute on function public.consultar_garantia_por_codigo(text) to anon, authenticated;
+

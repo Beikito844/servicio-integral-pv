@@ -6,13 +6,13 @@
   <title>Acceso y Portal de Clientes | Servicio Integral PV C.A.</title>
   <meta name="description" content="Inicia sesión o regístrate en el portal de clientes y administración de Servicio Integral PV C.A. en Caracas." />
   <meta name="robots" content="noindex, nofollow" />
-  <link rel="icon" type="image/png" href="assets/logo.png?v=20261214g" />
+  <link rel="icon" type="image/png" href="assets/logo.png?v=20261214h" />
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#2563eb" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Integral PV" />
-  <link rel="apple-touch-icon" href="assets/icon-192.png?v=20261214g" />
+  <link rel="apple-touch-icon" href="assets/icon-192.png?v=20261214h" />
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -26,18 +26,19 @@
       } catch (e) {}
     })();
   </script>
-  <link rel="stylesheet" href="css/styles.css?v=20261214g" />
+  <link rel="stylesheet" href="css/styles.css?v=20261214h" />
+  <script defer src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script defer src="js/supabase-config.js?v=20261214g"></script>
-  <script defer src="js/portal.js?v=20261214g"></script>
+  <script defer src="js/supabase-config.js?v=20261214h"></script>
+  <script defer src="js/portal.js?v=20261214h"></script>
 </head>
 <body class="portal-page">
   <!-- Header -->
   <header class="site-header">
     <div class="container header-inner">
       <a href="index.html" class="brand" aria-label="Volver al inicio de Servicio Integral PV C.A.">
-        <img src="assets/logo.png?v=20261214g" alt="Logo Servicio Integral PV C.A." class="brand-logo logo-light" width="40" height="40" />
-        <img src="assets/logo-dark.png?v=20261214g" alt="Logo Servicio Integral PV C.A." class="brand-logo logo-dark" width="40" height="40" />
+        <img src="assets/logo.png?v=20261214h" alt="Logo Servicio Integral PV C.A." class="brand-logo logo-light" width="40" height="40" />
+        <img src="assets/logo-dark.png?v=20261214h" alt="Logo Servicio Integral PV C.A." class="brand-logo logo-dark" width="40" height="40" />
         <div class="brand-text">
           <span class="brand-name">Servicio Integral PV C.A.</span>
           <span class="brand-sub">Portal de Clientes y Gestión</span>
@@ -123,8 +124,8 @@
               </div>
 
               <div class="auth-logo-medallion">
-                <img src="assets/logo.png?v=20261214g" alt="Escudo Servicio Integral PV C.A." class="logo-light" width="150" height="150" />
-                <img src="assets/logo-dark.png?v=20261214g" alt="Escudo Servicio Integral PV C.A." class="logo-dark" width="150" height="150" />
+                <img src="assets/logo.png?v=20261214h" alt="Escudo Servicio Integral PV C.A." class="logo-light" width="150" height="150" />
+                <img src="assets/logo-dark.png?v=20261214h" alt="Escudo Servicio Integral PV C.A." class="logo-dark" width="150" height="150" />
               </div>
             </div>
 
@@ -144,8 +145,8 @@
         <div class="auth-card">
           <div class="auth-header">
             <div class="auth-mobile-emblem" aria-hidden="true">
-              <img src="assets/logo.png?v=20261214g" alt="" class="logo-light" width="54" height="54" />
-              <img src="assets/logo-dark.png?v=20261214g" alt="" class="logo-dark" width="54" height="54" />
+              <img src="assets/logo.png?v=20261214h" alt="" class="logo-light" width="54" height="54" />
+              <img src="assets/logo-dark.png?v=20261214h" alt="" class="logo-dark" width="54" height="54" />
             </div>
             <span class="auth-kicker">Acceso seguro</span>
             <h1>Bienvenido al Portal</h1>
@@ -391,6 +392,31 @@
           </div>
         </div>
 
+        <!-- Resumen ejecutivo visual (Reportes Pro) -->
+        <div id="admin-insights" class="admin-insights-grid" aria-label="Resumen ejecutivo visual">
+          <div class="insight-card">
+            <div class="insight-card-head">
+              <div>
+                <h2 class="insight-card-title">Resumen de Cotizaciones por Estado</h2>
+                <p class="insight-card-sub">Distribución actual del embudo comercial</p>
+              </div>
+              <span id="admin-conversion-badge" class="insight-badge">0% cierre</span>
+            </div>
+            <div id="admin-chart-quotes" class="insight-bars"></div>
+          </div>
+
+          <div class="insight-card">
+            <div class="insight-card-head">
+              <div>
+                <h2 class="insight-card-title">Zonas de Caracas más activas</h2>
+                <p class="insight-card-sub">Top 4 combinando cotizaciones e instalaciones</p>
+              </div>
+              <span id="admin-zones-total" class="insight-badge insight-badge-neutral">0 registros</span>
+            </div>
+            <div id="admin-chart-zones" class="insight-bars"></div>
+          </div>
+        </div>
+
         <!-- Barra de navegación + Buscador instantáneo -->
         <div class="admin-toolbar">
           <div class="admin-tabs" role="tablist" aria-label="Secciones de administración">
@@ -426,7 +452,13 @@
               <h2>Cotizaciones recibidas</h2>
               <p class="portal-panel-sub">Presupuestos generados desde el cotizador web listos para seguimiento.</p>
             </div>
-            <span class="portal-count" id="admin-quotes-count">0</span>
+            <div class="portal-panel-head-actions">
+              <button id="btn-export-quotes-csv" type="button" class="admin-export-btn" title="Descargar cotizaciones en formato CSV para Excel">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                <span>Exportar CSV</span>
+              </button>
+              <span class="portal-count" id="admin-quotes-count">0</span>
+            </div>
           </div>
           <div id="admin-quotes-list" class="portal-list"></div>
         </div>
@@ -438,7 +470,13 @@
               <h2>Clientes e instalaciones</h2>
               <p class="portal-panel-sub">Control de equipos instalados, seriales, garantías y mantenimientos preventivos.</p>
             </div>
-            <span class="portal-count" id="admin-inst-count">0</span>
+            <div class="portal-panel-head-actions">
+              <button id="btn-export-inst-csv" type="button" class="admin-export-btn" title="Descargar instalaciones en formato CSV para Excel">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                <span>Exportar CSV</span>
+              </button>
+              <span class="portal-count" id="admin-inst-count">0</span>
+            </div>
           </div>
 
           <details class="admin-form-collapse">

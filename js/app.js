@@ -955,6 +955,8 @@ function inicializarAnimaciones() {
     ".package-card",
     ".gallery-item",
     ".before-after-banner",
+    ".ups-form-card",
+    ".ups-result-card",
     ".testimonial-card",
     ".faq-item",
     ".about-photo-card",
@@ -1020,16 +1022,22 @@ function inicializarAnimaciones() {
 }
 
 function inicializarAntesDespues() {
-  const slider = document.getElementById("ba-slider");
-  const range = document.getElementById("ba-range");
-  if (!slider || !range) return;
+  const sliders = document.querySelectorAll(".ba-slider");
+  if (!sliders.length) return;
 
-  const actualizarPosicion = (val) => {
-    slider.style.setProperty("--ba-pos", `${val}%`);
-  };
+  sliders.forEach((slider) => {
+    const range = slider.querySelector(".ba-range");
+    if (!range) return;
 
-  range.addEventListener("input", (e) => actualizarPosicion(e.target.value));
-  actualizarPosicion(range.value);
+    const actualizarPosicion = (val) => {
+      const clamped = Math.max(0, Math.min(100, Number(val)));
+      slider.style.setProperty("--ba-pos", `${clamped}%`);
+    };
+
+    range.addEventListener("input", (e) => actualizarPosicion(e.target.value));
+    range.addEventListener("change", (e) => actualizarPosicion(e.target.value));
+    actualizarPosicion(range.value);
+  });
 }
 
 function inicializarFormularioInspeccion() {
@@ -1295,6 +1303,199 @@ function inicializarAsistente() {
   mostrarPaso(1);
 }
 
+function inicializarCalculadoraUPS() {
+  const section = document.getElementById("calculadora-ups");
+  if (!section) return;
+
+  const slider = document.getElementById("ups-cams-slider");
+  const countBadge = document.getElementById("ups-cams-count");
+  const btnMinus = document.getElementById("ups-cams-minus");
+  const btnPlus = document.getElementById("ups-cams-plus");
+  const dvrCheckbox = document.getElementById("ups-include-dvr");
+  const routerCheckbox = document.getElementById("ups-include-router");
+  const modelBtns = Array.from(section.querySelectorAll("[data-ups-model]"));
+
+  const wattsEl = document.getElementById("ups-watts");
+  const hoursEl = document.getElementById("ups-hours");
+  const barFill = document.getElementById("ups-bar-fill");
+  const barTrack = document.getElementById("ups-bar-track");
+  const barLabel = document.getElementById("ups-bar-label");
+  const specModelEl = document.getElementById("ups-spec-model");
+  const specLoadEl = document.getElementById("ups-spec-load");
+  const tipEl = document.getElementById("ups-tip");
+  const waBtn = document.getElementById("ups-wa-btn");
+
+  if (!slider || !wattsEl || !hoursEl || !barFill || !tipEl || !waBtn) return;
+
+  const UPS_MODELOS = {
+    miniups: { nombre: "Mini-UPS DC 12V", wh: 38, detalle: "~38 Wh útiles" },
+    ups600: { nombre: "UPS 600VA", wh: 65, detalle: "~65 Wh útiles" },
+    ups1000: { nombre: "UPS 1000VA", wh: 130, detalle: "~130 Wh útiles" },
+    ups1500: { nombre: "UPS 1500VA", wh: 210, detalle: "~210 Wh útiles" },
+  };
+
+  const upsState = {
+    camaras: Math.max(2, Math.min(16, Number(slider.value) || 4)),
+    incluirDvr: dvrCheckbox ? dvrCheckbox.checked : true,
+    incluirRouter: routerCheckbox ? routerCheckbox.checked : true,
+    modelo: "ups1000",
+  };
+
+  const activeBtn = modelBtns.find((b) => b.classList.contains("is-active"));
+  if (activeBtn && UPS_MODELOS[activeBtn.dataset.upsModel]) {
+    upsState.modelo = activeBtn.dataset.upsModel;
+  }
+
+  const formatearAutonomia = (horas) => {
+    const totalMin = Math.round(horas * 60);
+    if (totalMin < 60) {
+      const mins = totalMin >= 20 ? Math.round(totalMin / 5) * 5 : Math.max(5, totalMin);
+      return `~${mins} min`;
+    }
+    const redondeado = Math.round(totalMin / 5) * 5;
+    const h = Math.floor(redondeado / 60);
+    const m = redondeado % 60;
+    return m === 0 ? `~${h} h` : `~${h} h ${m} min`;
+  };
+
+  const generarConsejo = (horas) => {
+    if (horas < 1.5) {
+      if (upsState.modelo === "miniups" || upsState.modelo === "ups600") {
+        return "Autonomía corta para apagones prolongados. Te recomendamos subir a un UPS 1000VA o 1500VA para respaldar tus cámaras y grabador por más tiempo.";
+      }
+      if (upsState.modelo === "ups1000") {
+        return "Con esta carga te sugerimos subir a un UPS 1500VA o dedicar un Mini-UPS DC 12V independiente al router para extender la grabación.";
+      }
+      return "Para sistemas grandes de varias cámaras, te recomendamos combinar un UPS 1500VA para el grabador/cámaras más un Mini-UPS DC 12V dedicado al router.";
+    }
+    if (horas < 3) {
+      if (upsState.incluirRouter) {
+        return "Con tu router conectado mantienes vista en vivo desde el celular incluso sin luz. Si en tu zona los cortes superan las 3 horas, un UPS de mayor capacidad te dará mayor margen.";
+      }
+      return "Tus cámaras seguirán grabando localmente en el disco duro sin interrupción. Tip: suma el router/módem o un Mini-UPS DC 12V si también deseas verlas desde el celular sin luz.";
+    }
+    if (upsState.incluirRouter) {
+      return "Excelente configuración para cortes eléctricos en Venezuela: mantienes grabación continua y visualización remota desde tu celular por más de 3 horas.";
+    }
+    return "Muy buena autonomía de grabación continua en el disco duro. Si necesitas monitorear en vivo desde el teléfono durante un corte, marca también el Router Wi-Fi + Módem.";
+  };
+
+  const actualizarCalculadoraUPS = () => {
+    const modeloCfg = UPS_MODELOS[upsState.modelo] || UPS_MODELOS.ups1000;
+    const wattsExactos =
+      upsState.camaras * 4.5 +
+      (upsState.incluirDvr ? 15 : 0) +
+      (upsState.incluirRouter ? 14 : 0);
+    const wattsMostrados = Math.round(wattsExactos);
+    const horas = wattsExactos > 0 ? modeloCfg.wh / wattsExactos : 0;
+    const autonomiaTxt = formatearAutonomia(horas);
+    const porcentaje = Math.max(6, Math.min(100, Math.round((horas / 8) * 100)));
+
+    let nivelClase = "is-low";
+    let nivelTexto = "Autonomía corta (< 1.5h)";
+    if (horas >= 3) {
+      nivelClase = "is-high";
+      nivelTexto = "Autonomía óptima (3h+)";
+    } else if (horas >= 1.5) {
+      nivelClase = "is-mid";
+      nivelTexto = "Respaldo intermedio";
+    }
+
+    if (countBadge) {
+      countBadge.textContent = `${upsState.camaras} cámaras`;
+    }
+    wattsEl.textContent = `~${wattsMostrados} W`;
+    hoursEl.textContent = autonomiaTxt;
+
+    barFill.style.width = `${porcentaje}%`;
+    barFill.classList.remove("is-high", "is-mid", "is-low");
+    barFill.classList.add(nivelClase);
+
+    if (barTrack) {
+      barTrack.setAttribute("aria-valuenow", String(Math.min(8, Number(horas.toFixed(1)))));
+    }
+    if (barLabel) {
+      barLabel.textContent = nivelTexto;
+      barLabel.classList.remove("is-high", "is-mid", "is-low");
+      barLabel.classList.add(nivelClase);
+    }
+
+    const equipos = [`${upsState.camaras} cámaras`];
+    if (upsState.incluirDvr) equipos.push("DVR/NVR");
+    if (upsState.incluirRouter) equipos.push("Router Wi-Fi + Módem");
+    const equiposTxt = equipos.join(" + ");
+
+    if (specModelEl) {
+      specModelEl.textContent = `${modeloCfg.nombre} (${modeloCfg.detalle})`;
+    }
+    if (specLoadEl) {
+      specLoadEl.textContent = equiposTxt;
+    }
+
+    tipEl.textContent = generarConsejo(horas);
+
+    const mensaje = [
+      `Hola ${NEGOCIO_CONFIG.nombre}, usé su Calculadora de Autonomía UPS en la web:`,
+      ``,
+      `• Equipos a respaldar: ${equiposTxt}`,
+      `• Consumo estimado: ~${wattsMostrados} W`,
+      `• Respaldo seleccionado: ${modeloCfg.nombre} (${modeloCfg.detalle})`,
+      `• Autonomía estimada: ${autonomiaTxt}`,
+      ``,
+      `Quisiera cotizar este respaldo eléctrico (en Suministro e Instalación, Financiamiento o Alquiler Mensual).`,
+    ].join("\n");
+
+    waBtn.href = construirEnlaceWhatsApp(mensaje);
+  };
+
+  const setCamarasUPS = (n) => {
+    const clamped = Math.max(2, Math.min(16, Number(n) || 4));
+    upsState.camaras = clamped;
+    slider.value = String(clamped);
+    actualizarCalculadoraUPS();
+  };
+
+  slider.addEventListener("input", (e) => setCamarasUPS(e.target.value));
+  if (btnMinus) btnMinus.addEventListener("click", () => setCamarasUPS(upsState.camaras - 1));
+  if (btnPlus) btnPlus.addEventListener("click", () => setCamarasUPS(upsState.camaras + 1));
+
+  if (dvrCheckbox) {
+    const syncDvr = () => {
+      upsState.incluirDvr = dvrCheckbox.checked;
+      const card = dvrCheckbox.closest(".ups-toggle-card");
+      if (card) card.classList.toggle("is-checked", dvrCheckbox.checked);
+      actualizarCalculadoraUPS();
+    };
+    dvrCheckbox.addEventListener("change", syncDvr);
+  }
+
+  if (routerCheckbox) {
+    const syncRouter = () => {
+      upsState.incluirRouter = routerCheckbox.checked;
+      const card = routerCheckbox.closest(".ups-toggle-card");
+      if (card) card.classList.toggle("is-checked", routerCheckbox.checked);
+      actualizarCalculadoraUPS();
+    };
+    routerCheckbox.addEventListener("change", syncRouter);
+  }
+
+  modelBtns.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const key = btn.dataset.upsModel;
+      if (!UPS_MODELOS[key]) return;
+      upsState.modelo = key;
+      modelBtns.forEach((other) => {
+        const active = other === btn;
+        other.classList.toggle("is-active", active);
+        other.setAttribute("aria-pressed", String(active));
+      });
+      actualizarCalculadoraUPS();
+    });
+  });
+
+  actualizarCalculadoraUPS();
+}
+
 document.addEventListener("DOMContentLoaded", () => {
   inicializarTema();
   inicializarCookiesYAnalitica();
@@ -1302,6 +1503,7 @@ document.addEventListener("DOMContentLoaded", () => {
   inicializarPaquetes();
   inicializarAsistente();
   inicializarCotizador();
+  inicializarCalculadoraUPS();
   inicializarGaleria();
   inicializarAntesDespues();
   inicializarFormularioInspeccion();
