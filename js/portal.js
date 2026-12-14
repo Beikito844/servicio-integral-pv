@@ -1020,6 +1020,123 @@ function construirLinkWaAdmin(telefono, mensaje) {
 
 const WA_ICON_SVG = '<svg width="14" height="14" viewBox="0 0 32 32" fill="currentColor" aria-hidden="true"><path d="M16.04 2.67c-7.35 0-13.33 5.98-13.33 13.33 0 2.35.61 4.65 1.78 6.67L2.6 29.53l7.03-1.84a13.28 13.28 0 0 0 6.41 1.64h.01c7.35 0 13.33-5.98 13.33-13.33 0-3.56-1.39-6.91-3.91-9.43a13.26 13.26 0 0 0-9.43-3.9zm0 24.41h-.01a11.04 11.04 0 0 1-5.63-1.54l-.4-.24-4.17 1.09 1.11-4.07-.26-.42a11.03 11.03 0 0 1-1.7-5.9c0-6.11 4.97-11.08 11.09-11.08 2.96 0 5.74 1.15 7.83 3.25a11.02 11.02 0 0 1 3.25 7.83c0 6.11-4.97 11.08-11.11 11.08zm6.08-8.3c-.33-.17-1.97-.97-2.28-1.08-.31-.11-.53-.17-.75.17-.22.33-.86 1.08-1.06 1.3-.19.22-.39.25-.72.08-.33-.17-1.41-.52-2.68-1.65-.99-.88-1.66-1.97-1.85-2.3-.19-.33-.02-.51.15-.68.15-.15.33-.39.5-.58.17-.19.22-.33.33-.56.11-.22.06-.42-.03-.58-.08-.17-.75-1.81-1.03-2.47-.27-.65-.55-.56-.75-.57h-.64c-.22 0-.58.08-.89.42-.31.33-1.17 1.14-1.17 2.78 0 1.64 1.19 3.22 1.36 3.45.17.22 2.35 3.59 5.69 5.03.8.34 1.42.55 1.9.7.8.25 1.53.22 2.11.13.64-.1 1.97-.81 2.25-1.58.28-.78.28-1.45.19-1.58-.08-.14-.31-.22-.64-.39z"/></svg>';
 
+const TRASH_ICON_SVG = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>';
+
+let confirmModalCleanup = null;
+
+function abrirConfirmacionBorrado({ title, message, onConfirm }) {
+  const modal = document.getElementById("admin-confirm-modal");
+  const titleEl = document.getElementById("admin-confirm-title");
+  const msgEl = document.getElementById("admin-confirm-msg");
+  const errEl = document.getElementById("admin-confirm-error");
+  const btnCancel = document.getElementById("btn-confirm-cancel");
+  const btnAccept = document.getElementById("btn-confirm-accept");
+  if (!modal || !titleEl || !msgEl || !btnCancel || !btnAccept) return;
+
+  if (typeof confirmModalCleanup === "function") {
+    confirmModalCleanup();
+  }
+
+  titleEl.textContent = title || "¿Borrar cotizaciones?";
+  msgEl.textContent = message || "¿Estás seguro de que deseas borrar las cotizaciones seleccionadas?";
+  if (errEl) {
+    errEl.textContent = "";
+    errEl.classList.add("is-hidden");
+  }
+
+  let busy = false;
+  btnCancel.disabled = false;
+  btnAccept.disabled = false;
+  btnAccept.textContent = "Aceptar";
+
+  const cerrar = () => {
+    if (busy) return;
+    modal.classList.add("is-hidden");
+    document.body.style.overflow = "";
+    if (typeof confirmModalCleanup === "function") {
+      confirmModalCleanup();
+      confirmModalCleanup = null;
+    }
+  };
+
+  const handleBackdrop = (e) => {
+    if (e.target === modal) cerrar();
+  };
+
+  const handleKeyDown = (e) => {
+    if (e.key === "Escape") cerrar();
+  };
+
+  const handleAccept = async () => {
+    if (busy) return;
+    busy = true;
+    btnCancel.disabled = true;
+    btnAccept.disabled = true;
+    btnAccept.textContent = "Borrando...";
+    if (errEl) errEl.classList.add("is-hidden");
+
+    try {
+      await onConfirm();
+      busy = false;
+      cerrar();
+    } catch (err) {
+      busy = false;
+      btnCancel.disabled = false;
+      btnAccept.disabled = false;
+      btnAccept.textContent = "Aceptar";
+      if (errEl) {
+        errEl.textContent = err?.message || "No se pudo completar el borrado. Intenta de nuevo.";
+        errEl.classList.remove("is-hidden");
+      }
+    }
+  };
+
+  btnCancel.addEventListener("click", cerrar);
+  btnAccept.addEventListener("click", handleAccept);
+  modal.addEventListener("click", handleBackdrop);
+  document.addEventListener("keydown", handleKeyDown);
+
+  confirmModalCleanup = () => {
+    btnCancel.removeEventListener("click", cerrar);
+    btnAccept.removeEventListener("click", handleAccept);
+    modal.removeEventListener("click", handleBackdrop);
+    document.removeEventListener("keydown", handleKeyDown);
+  };
+
+  modal.classList.remove("is-hidden");
+  document.body.style.overflow = "hidden";
+  btnCancel.focus();
+}
+
+async function eliminarCotizacionesPorIds(ids) {
+  const cleanIds = (ids || []).map((v) => Number(v)).filter((n) => Number.isFinite(n) && n > 0);
+  if (!cleanIds.length) return;
+
+  if (portalState.demoMode === "admin") {
+    const idSet = new Set(cleanIds);
+    portalState.demoQuotes = portalState.demoQuotes.filter((x) => !idSet.has(Number(x.id)));
+    renderAdminDashboard(portalState.demoQuotes, portalState.demoInstallations, portalState.demoTickets);
+    return;
+  }
+
+  const sb = getSupabaseClient();
+  if (!sb) {
+    throw new Error("No hay conexión activa con Supabase.");
+  }
+
+  const query =
+    cleanIds.length === 1
+      ? sb.from("cotizaciones").delete().eq("id", cleanIds[0])
+      : sb.from("cotizaciones").delete().in("id", cleanIds);
+
+  const { error } = await query;
+  if (error) {
+    throw new Error(error.message || "Error de permisos al eliminar cotizaciones.");
+  }
+
+  await cargarDatosAdmin();
+}
+
 function obtenerDiasMantenimiento(inst, hoyMs) {
   if (!inst || !inst.proximo_mantenimiento) return null;
   const mantMs = new Date(`${inst.proximo_mantenimiento}T12:00:00`).getTime();
@@ -1235,6 +1352,10 @@ function renderAdminDashboard(quotes, installations, tickets) {
 
   // Cotizaciones Admin
   document.getElementById("admin-quotes-count").textContent = String(filteredQuotes.length);
+  const btnDeleteAllQuotes = document.getElementById("btn-delete-quotes-all");
+  if (btnDeleteAllQuotes) {
+    btnDeleteAllQuotes.disabled = filteredQuotes.length === 0;
+  }
   const qContainer = document.getElementById("admin-quotes-list");
   const quoteFilterDefs = [
     { key: "todas", label: "Todas", count: quoteCounts.todas },
@@ -1302,6 +1423,10 @@ function renderAdminDashboard(quotes, installations, tickets) {
               ${WA_ICON_SVG}
               <span>Seguimiento por WhatsApp</span>
             </a>
+            <button type="button" class="admin-trash-btn admin-trash-btn-card" data-delete-quote-id="${q.id}" data-delete-quote-name="${escapeHtml(q.cliente_nombre || "Visitante web")}" title="Eliminar esta cotización" aria-label="Eliminar cotización de ${escapeHtml(q.cliente_nombre || "Visitante web")}">
+              ${TRASH_ICON_SVG}
+              <span>Eliminar</span>
+            </button>
           </div>
         </article>
       `;
@@ -1325,6 +1450,18 @@ function renderAdminDashboard(quotes, installations, tickets) {
           await sb.from("cotizaciones").update({ estado: nuevoEstado }).eq("id", id);
           cargarDatosAdmin();
         }
+      });
+    });
+
+    qContainer.querySelectorAll("[data-delete-quote-id]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const id = Number(btn.dataset.deleteQuoteId);
+        const nombre = btn.dataset.deleteQuoteName || "Visitante web";
+        abrirConfirmacionBorrado({
+          title: "¿Eliminar cotización?",
+          message: `¿Estás seguro de que deseas borrar la cotización de "${nombre}"? Esta acción no se puede deshacer.`,
+          onConfirm: () => eliminarCotizacionesPorIds([id]),
+        });
       });
     });
   }
@@ -1904,6 +2041,23 @@ function inicializarPortal() {
       ];
       exportarExcel(`cotizaciones-sipv-${hoyStr}.xlsx`, headers, rows, "Cotizaciones", sections);
       mostrarFeedbackExport(btnExportQuotes, "Excel descargado");
+    });
+  }
+
+  const btnDeleteQuotesAll = document.getElementById("btn-delete-quotes-all");
+  if (btnDeleteQuotesAll) {
+    btnDeleteQuotesAll.addEventListener("click", () => {
+      const lista = portalState.adminFiltered?.quotes ?? portalState.adminCache?.quotes ?? [];
+      if (!lista.length) return;
+      const count = lista.length;
+      abrirConfirmacionBorrado({
+        title: count === 1 ? "¿Borrar esta cotización?" : `¿Borrar ${count} cotizaciones?`,
+        message:
+          count === 1
+            ? `¿Estás seguro de que deseas borrar la cotización de "${lista[0].cliente_nombre || "Visitante web"}"? Esta acción no se puede deshacer.`
+            : `¿Estás seguro de que deseas borrar las ${count} cotizaciones mostradas? Esta acción no se puede deshacer.`,
+        onConfirm: () => eliminarCotizacionesPorIds(lista.map((q) => q.id)),
+      });
     });
   }
 

@@ -7692,3 +7692,183 @@ html.theme-switching *::after {
     padding: 16px 14px;
   }
 }
+
+/* ==========================================================================
+   Papelera de Cotizaciones y Modal de Confirmación (Admin Pro)
+   ========================================================================== */
+.admin-trash-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 38px;
+  min-height: 38px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(220, 38, 38, 0.28);
+  background: rgba(254, 226, 226, 0.65);
+  color: #b91c1c;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease, transform 0.16s ease, box-shadow 0.18s ease;
+}
+
+.admin-trash-btn:hover:not(:disabled) {
+  background: #dc2626;
+  border-color: #dc2626;
+  color: #ffffff;
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px rgba(220, 38, 38, 0.25);
+}
+
+.admin-trash-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.admin-trash-btn-card {
+  margin-left: auto;
+  padding: 0 12px;
+}
+
+[data-theme="dark"] .admin-trash-btn {
+  background: rgba(239, 68, 68, 0.14);
+  border-color: rgba(248, 113, 113, 0.34);
+  color: #fca5a5;
+}
+
+[data-theme="dark"] .admin-trash-btn:hover:not(:disabled) {
+  background: #ef4444;
+  border-color: #ef4444;
+  color: #ffffff;
+  box-shadow: 0 6px 20px rgba(239, 68, 68, 0.35);
+}
+
+.admin-confirm-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(11, 27, 50, 0.56);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  animation: confirm-fade-in 0.16s ease-out;
+}
+
+.admin-confirm-overlay.is-hidden {
+  display: none;
+}
+
+.admin-confirm-dialog {
+  width: 100%;
+  max-width: 420px;
+  padding: 26px 24px 22px;
+  border-radius: 22px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-light);
+  box-shadow: 0 24px 60px rgba(11, 27, 50, 0.28);
+  text-align: center;
+  animation: confirm-pop-in 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+[data-theme="dark"] .admin-confirm-dialog {
+  background: rgba(15, 23, 42, 0.96);
+  border-color: rgba(255, 255, 255, 0.12);
+  box-shadow: 0 28px 70px rgba(0, 0, 0, 0.65);
+}
+
+.admin-confirm-icon {
+  width: 54px;
+  height: 54px;
+  margin: 0 auto 14px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: rgba(254, 226, 226, 0.85);
+  color: #dc2626;
+  border: 1px solid rgba(220, 38, 38, 0.22);
+}
+
+[data-theme="dark"] .admin-confirm-icon {
+  background: rgba(239, 68, 68, 0.16);
+  color: #f87171;
+  border-color: rgba(248, 113, 113, 0.32);
+}
+
+.admin-confirm-title {
+  margin: 0 0 8px;
+  font-size: 1.18rem;
+  font-weight: 700;
+  color: var(--ink-900);
+}
+
+.admin-confirm-msg {
+  margin: 0 0 18px;
+  font-size: 0.93rem;
+  line-height: 1.5;
+  color: var(--ink-500);
+}
+
+.admin-confirm-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.admin-confirm-cancel {
+  min-height: 44px;
+  justify-content: center;
+}
+
+.btn-danger-confirm {
+  min-height: 44px;
+  justify-content: center;
+  background: linear-gradient(135deg, #ef4444, #dc2626);
+  color: #ffffff;
+  border: 1px solid transparent;
+  font-weight: 700;
+  box-shadow: 0 8px 20px rgba(220, 38, 38, 0.28);
+}
+
+.btn-danger-confirm:hover:not(:disabled) {
+  background: linear-gradient(135deg, #dc2626, #b91c1c);
+  transform: translateY(-1px);
+  box-shadow: 0 10px 24px rgba(220, 38, 38, 0.38);
+}
+
+.btn-danger-confirm:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+@keyframes confirm-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes confirm-pop-in {
+  from { opacity: 0; transform: scale(0.94) translateY(8px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+@media (max-width: 639px) {
+  .admin-trash-btn {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .admin-trash-btn-card {
+    margin-left: 0;
+  }
+
+  .admin-confirm-dialog {
+    padding: 22px 18px 18px;
+    border-radius: 20px;
+  }
+}
+
