@@ -148,21 +148,50 @@ function normalizarZonaCaracas(raw) {
   return { key, label };
 }
 
-function exportarCSV(filename, headers, rows) {
+function exportarCSV(filename, headers, rows, sheetName = "Datos") {
+  // 1. Preferir archivo Excel nativo (.xlsx) con columnas separadas y anchos automáticos
+  if (typeof window.XLSX !== "undefined") {
+    const aoa = [headers, ...rows];
+    const ws = window.XLSX.utils.aoa_to_sheet(aoa);
+
+    // Calcular ancho automático de cada columna según contenido
+    ws["!cols"] = headers.map((header, colIdx) => {
+      let maxLen = String(header ?? "").length;
+      rows.forEach((fila) => {
+        const len = String(fila[colIdx] ?? "").length;
+        if (len > maxLen) maxLen = len;
+      });
+      return { wch: Math.min(Math.max(maxLen + 3, 10), 46) };
+    });
+
+    // Activar autofiltro en la fila de encabezados
+    if (ws["!ref"]) {
+      ws["!autofilter"] = { ref: ws["!ref"] };
+    }
+
+    const wb = window.XLSX.utils.book_new();
+    window.XLSX.utils.book_append_sheet(wb, ws, sheetName.slice(0, 31));
+    const xlsxName = filename.replace(/\.csv$/i, ".xlsx");
+    window.XLSX.writeFile(wb, xlsxName);
+    return;
+  }
+
+  // 2. Respaldo sin conexión: CSV separado por punto y coma (estándar Excel en español / Venezuela)
   const escaparCelda = (valor) => {
     const texto = String(valor ?? "").replace(/\r\n/g, " ").replace(/[\r\n]/g, " ");
     return `"${texto.replace(/"/g, '""')}"`;
   };
   const lineas = [
-    headers.map(escaparCelda).join(","),
-    ...rows.map((fila) => fila.map(escaparCelda).join(",")),
+    "sep=;",
+    headers.map(escaparCelda).join(";"),
+    ...rows.map((fila) => fila.map(escaparCelda).join(";")),
   ];
   const csvContent = `\uFEFF${lineas.join("\r\n")}`;
   const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
   const url = URL.createObjectURL(blob);
   const enlace = document.createElement("a");
   enlace.href = url;
-  enlace.download = filename;
+  enlace.download = filename.replace(/\.xlsx$/i, ".csv");
   enlace.style.display = "none";
   document.body.appendChild(enlace);
   enlace.click();
@@ -1619,8 +1648,8 @@ function inicializarPortal() {
         q.rango_max ?? "",
         formatoEstadoTexto(q.estado),
       ]);
-      exportarCSV(`cotizaciones-sipv-${hoyStr}.csv`, headers, rows);
-      mostrarFeedbackExport(btnExportQuotes, "CSV descargado");
+      exportarCSV(`cotizaciones-sipv-${hoyStr}.xlsx`, headers, rows, "Cotizaciones");
+      mostrarFeedbackExport(btnExportQuotes, "Excel descargado");
     });
   }
 
@@ -1661,8 +1690,8 @@ function inicializarPortal() {
         inst.proximo_mantenimiento || "",
         formatoEstadoTexto(inst.estado),
       ]);
-      exportarCSV(`instalaciones-sipv-${hoyStr}.csv`, headers, rows);
-      mostrarFeedbackExport(btnExportInst, "CSV descargado");
+      exportarCSV(`instalaciones-sipv-${hoyStr}.xlsx`, headers, rows, "Instalaciones");
+      mostrarFeedbackExport(btnExportInst, "Excel descargado");
     });
   }
 
