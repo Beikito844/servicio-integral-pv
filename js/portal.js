@@ -7,6 +7,8 @@ const portalState = {
   demoMode: null, // null | "cliente" | "admin"
   user: null,
   profile: null,
+  adminQuoteFilter: "todas", // "todas" | "pendiente" | "contactado" | "cerrado" | "descartado"
+  adminMaintOnly: false,
   demoQuotes: [
     {
       id: 101,
@@ -237,6 +239,13 @@ function construirLinkWaAdmin(telefono, mensaje) {
 
 const WA_ICON_SVG = '<svg width="14" height="14" viewBox="0 0 32 32" fill="currentColor" aria-hidden="true"><path d="M16.04 2.67c-7.35 0-13.33 5.98-13.33 13.33 0 2.35.61 4.65 1.78 6.67L2.6 29.53l7.03-1.84a13.28 13.28 0 0 0 6.41 1.64h.01c7.35 0 13.33-5.98 13.33-13.33 0-3.56-1.39-6.91-3.91-9.43a13.26 13.26 0 0 0-9.43-3.9zm0 24.41h-.01a11.04 11.04 0 0 1-5.63-1.54l-.4-.24-4.17 1.09 1.11-4.07-.26-.42a11.03 11.03 0 0 1-1.7-5.9c0-6.11 4.97-11.08 11.09-11.08 2.96 0 5.74 1.15 7.83 3.25a11.02 11.02 0 0 1 3.25 7.83c0 6.11-4.97 11.08-11.11 11.08zm6.08-8.3c-.33-.17-1.97-.97-2.28-1.08-.31-.11-.53-.17-.75.17-.22.33-.86 1.08-1.06 1.3-.19.22-.39.25-.72.08-.33-.17-1.41-.52-2.68-1.65-.99-.88-1.66-1.97-1.85-2.3-.19-.33-.02-.51.15-.68.15-.15.33-.39.5-.58.17-.19.22-.33.33-.56.11-.22.06-.42-.03-.58-.08-.17-.75-1.81-1.03-2.47-.27-.65-.55-.56-.75-.57h-.64c-.22 0-.58.08-.89.42-.31.33-1.17 1.14-1.17 2.78 0 1.64 1.19 3.22 1.36 3.45.17.22 2.35 3.59 5.69 5.03.8.34 1.42.55 1.9.7.8.25 1.53.22 2.11.13.64-.1 1.97-.81 2.25-1.58.28-.78.28-1.45.19-1.58-.08-.14-.31-.22-.64-.39z"/></svg>';
 
+function obtenerDiasMantenimiento(inst, hoyMs) {
+  if (!inst || !inst.proximo_mantenimiento) return null;
+  const mantMs = new Date(`${inst.proximo_mantenimiento}T12:00:00`).getTime();
+  if (Number.isNaN(mantMs)) return null;
+  return Math.ceil((mantMs - hoyMs) / 86400000);
+}
+
 function renderAdminDashboard(quotes, installations, tickets) {
   portalState.adminCache = { quotes, installations, tickets };
   const query = (portalState.adminQuery || "").trim().toLowerCase();
@@ -247,16 +256,22 @@ function renderAdminDashboard(quotes, installations, tickets) {
   const openTickets = tickets.filter((t) => t.estado !== "resuelta").length;
 
   const hoy = Date.now();
-  const en30Dias = hoy + 30 * 86400000;
-  const upcomingMaint = installations.filter((i) => {
-    if (!i.proximo_mantenimiento) return false;
-    const t = new Date(`${i.proximo_mantenimiento}T12:00:00`).getTime();
-    return !Number.isNaN(t) && t <= en30Dias;
-  }).length;
+  let overdueCount = 0;
+  let soonCount = 0;
+  installations.forEach((inst) => {
+    const diffDays = obtenerDiasMantenimiento(inst, hoy);
+    if (diffDays === null) return;
+    if (diffDays < 0) overdueCount += 1;
+    else if (diffDays <= 30) soonCount += 1;
+  });
+  const totalMaintAlerts = overdueCount + soonCount;
+  if (totalMaintAlerts === 0 && portalState.adminMaintOnly) {
+    portalState.adminMaintOnly = false;
+  }
 
   document.getElementById("kpi-pending-quotes").textContent = String(pendingQuotes);
   document.getElementById("kpi-active-inst").textContent = String(activeInst);
-  document.getElementById("kpi-upcoming-maint").textContent = String(upcomingMaint);
+  document.getElementById("kpi-upcoming-maint").textContent = String(totalMaintAlerts);
   document.getElementById("kpi-open-tickets").textContent = String(openTickets);
 
   const tabCountQ = document.getElementById("tab-count-quotes");
@@ -269,12 +284,53 @@ function renderAdminDashboard(quotes, installations, tickets) {
   const coincide = (...campos) =>
     !query || campos.some((c) => String(c || "").toLowerCase().includes(query));
 
-  const filteredQuotes = quotes.filter((q) =>
-    coincide(q.cliente_nombre, q.cliente_telefono, q.zona, q.modalidad, q.tecnologia, q.estado, q.extras)
+  const searchedQuotes = quotes.filter((q) =>
+    coincide(
+      q.cliente_nombre,
+      q.cliente_telefono,
+      q.zona,
+      q.modalidad,
+      q.tecnologia,
+      q.estado,
+      q.estado === "contactado" ? "en seguimiento" : "",
+      q.extras
+    )
   );
-  const filteredInst = installations.filter((inst) =>
+
+  const activeQuoteFilter = portalState.adminQuoteFilter || "todas";
+  const quoteCounts = {
+    todas: searchedQuotes.length,
+    pendiente: searchedQuotes.filter((q) => q.estado === "pendiente").length,
+    contactado: searchedQuotes.filter((q) => q.estado === "contactado").length,
+    cerrado: searchedQuotes.filter((q) => q.estado === "cerrado").length,
+    descartado: searchedQuotes.filter((q) => q.estado === "descartado").length,
+  };
+  const filteredQuotes =
+    activeQuoteFilter === "todas"
+      ? searchedQuotes
+      : searchedQuotes.filter((q) => q.estado === activeQuoteFilter);
+
+  const searchedInst = installations.filter((inst) =>
     coincide(inst.cliente_nombre, inst.cliente_telefono, inst.direccion_zona, inst.modalidad, inst.equipos_resumen, inst.seriales, inst.client_email)
   );
+  const filteredInst = (
+    portalState.adminMaintOnly && totalMaintAlerts > 0
+      ? searchedInst.filter((inst) => {
+          const diffDays = obtenerDiasMantenimiento(inst, hoy);
+          return diffDays !== null && diffDays <= 30;
+        })
+      : searchedInst.slice()
+  ).sort((a, b) => {
+    const dA = obtenerDiasMantenimiento(a, hoy);
+    const dB = obtenerDiasMantenimiento(b, hoy);
+    const alertA = dA !== null && dA <= 30;
+    const alertB = dB !== null && dB <= 30;
+    if (alertA && alertB) return dA - dB;
+    if (alertA) return -1;
+    if (alertB) return 1;
+    return 0;
+  });
+
   const filteredTickets = tickets.filter((t) =>
     coincide(t.asunto, t.descripcion, t.cliente_nombre, t.cliente_telefono, t.estado)
   );
@@ -282,12 +338,38 @@ function renderAdminDashboard(quotes, installations, tickets) {
   // Cotizaciones Admin
   document.getElementById("admin-quotes-count").textContent = String(filteredQuotes.length);
   const qContainer = document.getElementById("admin-quotes-list");
+  const quoteFilterDefs = [
+    { key: "todas", label: "Todas", count: quoteCounts.todas },
+    { key: "pendiente", label: "Pendientes", count: quoteCounts.pendiente },
+    { key: "contactado", label: "En seguimiento", count: quoteCounts.contactado },
+    { key: "cerrado", label: "Cerradas", count: quoteCounts.cerrado },
+  ];
+  if (quoteCounts.descartado > 0 || activeQuoteFilter === "descartado") {
+    quoteFilterDefs.push({ key: "descartado", label: "Descartadas", count: quoteCounts.descartado });
+  }
+  const filterPillsHtml = `
+    <div class="admin-filter-pills" role="group" aria-label="Filtrar cotizaciones por estado">
+      ${quoteFilterDefs
+        .map(
+          (f) => `
+        <button type="button" class="admin-filter-pill${activeQuoteFilter === f.key ? " is-active" : ""}" data-quote-filter="${f.key}" aria-pressed="${activeQuoteFilter === f.key}">
+          <span>${f.label}</span>
+          <span class="admin-filter-count">${f.count}</span>
+        </button>`
+        )
+        .join("")}
+    </div>
+  `;
+
   if (!filteredQuotes.length) {
-    qContainer.innerHTML = `<p class="portal-empty">${
-      query ? "Ninguna cotización coincide con tu búsqueda." : "No hay cotizaciones registradas todavía."
-    }</p>`;
+    const emptyQuoteMsg = query
+      ? "Ninguna cotización coincide con tu búsqueda."
+      : activeQuoteFilter !== "todas"
+        ? "No hay cotizaciones en este estado."
+        : "No hay cotizaciones registradas todavía.";
+    qContainer.innerHTML = `${filterPillsHtml}<p class="portal-empty">${emptyQuoteMsg}</p>`;
   } else {
-    qContainer.innerHTML = filteredQuotes
+    const quotesCardsHtml = filteredQuotes
       .map((q) => {
         const sufijo = (q.modalidad || "").toLowerCase().includes("alquiler") ? " / mes" : "";
         const waHref = construirLinkWaAdmin(
@@ -306,7 +388,7 @@ function renderAdminDashboard(quotes, installations, tickets) {
             </div>
             <select class="status-select status-select-${escapeHtml(q.estado)}" data-quote-id="${q.id}" aria-label="Estado de cotización">
               <option value="pendiente" ${q.estado === "pendiente" ? "selected" : ""}>Pendiente</option>
-              <option value="contactado" ${q.estado === "contactado" ? "selected" : ""}>Contactado</option>
+              <option value="contactado" ${q.estado === "contactado" ? "selected" : ""}>En seguimiento</option>
               <option value="cerrado" ${q.estado === "cerrado" ? "selected" : ""}>Cerrado</option>
               <option value="descartado" ${q.estado === "descartado" ? "selected" : ""}>Descartado</option>
             </select>
@@ -328,6 +410,8 @@ function renderAdminDashboard(quotes, installations, tickets) {
       })
       .join("");
 
+    qContainer.innerHTML = `${filterPillsHtml}${quotesCardsHtml}`;
+
     qContainer.querySelectorAll("[data-quote-id]").forEach((sel) => {
       sel.addEventListener("change", async () => {
         const id = Number(sel.dataset.quoteId);
@@ -347,27 +431,61 @@ function renderAdminDashboard(quotes, installations, tickets) {
     });
   }
 
+  qContainer.querySelectorAll("[data-quote-filter]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      portalState.adminQuoteFilter = btn.dataset.quoteFilter || "todas";
+      renderAdminDashboard(quotes, installations, tickets);
+    });
+  });
+
   // Instalaciones Admin
   const instCountEl = document.getElementById("admin-inst-count");
   if (instCountEl) instCountEl.textContent = String(filteredInst.length);
   const iContainer = document.getElementById("admin-installations-list");
+
+  let maintBannerHtml = "";
+  if (totalMaintAlerts > 0) {
+    const partes = [];
+    if (overdueCount > 0) {
+      partes.push(
+        `<span class="admin-maint-stat is-overdue">${overdueCount} ${overdueCount === 1 ? "vencido" : "vencidos"}</span>`
+      );
+    }
+    if (soonCount > 0) {
+      partes.push(
+        `<span class="admin-maint-stat is-soon">${soonCount} ${soonCount === 1 ? "próximo este mes" : "próximos este mes"}</span>`
+      );
+    }
+    maintBannerHtml = `
+      <div class="admin-maint-banner ${overdueCount > 0 ? "is-overdue" : "is-soon"}" role="status">
+        <div class="admin-maint-banner-info">
+          <span class="admin-maint-banner-title">Alertas de mantenimiento:</span>
+          <div class="admin-maint-banner-stats">${partes.join("")}</div>
+        </div>
+        <button type="button" class="admin-maint-toggle${portalState.adminMaintOnly ? " is-active" : ""}" data-toggle-maint-only aria-pressed="${portalState.adminMaintOnly}">
+          ${portalState.adminMaintOnly ? "Mostrar todas" : `Ver solo alertas (${totalMaintAlerts})`}
+        </button>
+      </div>
+    `;
+  }
+
   if (!filteredInst.length) {
-    iContainer.innerHTML = `<p class="portal-empty">${
-      query ? "Ninguna instalación coincide con tu búsqueda." : "Aún no hay instalaciones registradas."
-    }</p>`;
+    const emptyInstMsg = query
+      ? "Ninguna instalación coincide con tu búsqueda."
+      : portalState.adminMaintOnly
+        ? "No hay instalaciones con alertas de mantenimiento."
+        : "Aún no hay instalaciones registradas.";
+    iContainer.innerHTML = `${maintBannerHtml}<p class="portal-empty">${emptyInstMsg}</p>`;
   } else {
-    iContainer.innerHTML = filteredInst
+    const instCardsHtml = filteredInst
       .map((inst) => {
         let maintAlertHtml = "";
-        if (inst.proximo_mantenimiento) {
-          const mantMs = new Date(`${inst.proximo_mantenimiento}T12:00:00`).getTime();
-          if (!Number.isNaN(mantMs)) {
-            const diffDays = Math.ceil((mantMs - hoy) / 86400000);
-            if (diffDays < 0) {
-              maintAlertHtml = `<span class="maint-badge maint-overdue">Mantenimiento vencido (${Math.abs(diffDays)}d)</span>`;
-            } else if (diffDays <= 30) {
-              maintAlertHtml = `<span class="maint-badge maint-soon">Mant. en ${diffDays === 0 ? "hoy" : `${diffDays} días`}</span>`;
-            }
+        const diffDays = obtenerDiasMantenimiento(inst, hoy);
+        if (diffDays !== null) {
+          if (diffDays < 0) {
+            maintAlertHtml = `<span class="maint-badge maint-overdue">Mantenimiento vencido (${Math.abs(diffDays)}d)</span>`;
+          } else if (diffDays <= 30) {
+            maintAlertHtml = `<span class="maint-badge maint-soon">Mant. en ${diffDays === 0 ? "hoy" : `${diffDays} días`}</span>`;
           }
         }
         const waMantHref = construirLinkWaAdmin(
@@ -407,6 +525,16 @@ function renderAdminDashboard(quotes, installations, tickets) {
       `;
       })
       .join("");
+
+    iContainer.innerHTML = `${maintBannerHtml}${instCardsHtml}`;
+  }
+
+  const maintToggleBtn = iContainer.querySelector("[data-toggle-maint-only]");
+  if (maintToggleBtn) {
+    maintToggleBtn.addEventListener("click", () => {
+      portalState.adminMaintOnly = !portalState.adminMaintOnly;
+      renderAdminDashboard(quotes, installations, tickets);
+    });
   }
 
   // Tickets Admin
@@ -551,6 +679,12 @@ async function cargarSesionActual() {
    ========================================================================= */
 function inicializarPortal() {
   inicializarTemaPortal();
+
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("./sw.js").catch(() => {});
+    });
+  }
 
   // Botones ojito (mostrar / ocultar contraseña)
   document.querySelectorAll("[data-toggle-password]").forEach((btn) => {

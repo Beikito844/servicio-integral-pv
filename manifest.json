@@ -1,0 +1,53 @@
+{
+  "name": "Servicio Integral PV C.A. — Seguridad Electrónica",
+  "short_name": "Integral PV",
+  "description": "Cotizador CCTV, portal de clientes y gestión técnica en Caracas.",
+  "lang": "es-VE",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#05070d",
+  "theme_color": "#2563eb",
+  "icons": [
+    {
+      "src": "assets/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Cotizador + PDF",
+      "short_name": "Cotizador",
+      "description": "Calcula tu presupuesto CCTV y descarga tu PDF al instante.",
+      "url": "./cotizador.html",
+      "icons": [
+        {
+          "src": "assets/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Portal y Panel Admin",
+      "short_name": "Portal",
+      "description": "Accede al portal de clientes y gestión técnica.",
+      "url": "./acceso.html",
+      "icons": [
+        {
+          "src": "assets/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
+  ]
+}

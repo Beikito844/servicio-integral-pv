@@ -8,6 +8,12 @@
   <meta name="robots" content="index, follow" />
   <link rel="canonical" href="https://beikito844.github.io/servicio-integral-pv/cotizador.html" />
   <link rel="icon" type="image/png" href="assets/logo.png" />
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#2563eb" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Integral PV" />
+  <link rel="apple-touch-icon" href="assets/icon-192.png" />
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -21,10 +27,10 @@
       } catch (e) {}
     })();
   </script>
-  <link rel="stylesheet" href="css/styles.css?v=20261214b" />
+  <link rel="stylesheet" href="css/styles.css?v=20261214c" />
   <script defer src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script defer src="js/supabase-config.js?v=20261214b"></script>
+  <script defer src="js/supabase-config.js?v=20261214c"></script>
 </head>
 <body>
   <header class="site-header">
@@ -90,6 +96,11 @@
       <div class="container">
         <div class="quoter-layout">
           <div class="quoter-form-card">
+            <div id="quoter-prefill-banner" class="quoter-prefill-banner" role="status" hidden>
+              <span class="quoter-prefill-text">✓ Configuración precargada desde el Asistente rápido. Puedes ajustar cualquier detalle abajo.</span>
+              <button type="button" id="quoter-prefill-close" class="quoter-prefill-close" aria-label="Cerrar aviso">×</button>
+            </div>
+
             <div class="form-group">
               <div class="form-label"><span class="form-label-main"><span class="step-badge">1</span>Modalidad del servicio</span></div>
               <div class="option-grid option-grid-3" data-choice-group="modalidad">
@@ -282,6 +293,6 @@
     </div>
   </footer>
 
-  <script src="js/app.js?v=20261214b"></script>
+  <script src="js/app.js?v=20261214c"></script>
 </body>
 </html>
