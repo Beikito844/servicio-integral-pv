@@ -4793,3 +4793,242 @@ body.portal-page .status-select {
   }
 }
 
+/* ==========================================================================
+   HERO ARQUITECTÓNICO: Malla geométrica + Arcos orbitales de radar (Inicio)
+   ========================================================================== */
+
+.home-hero-inner {
+  position: relative;
+  z-index: 2;
+}
+
+.home-hero-backdrop {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 1;
+}
+
+.hero-arch-grid {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(to right, rgba(37, 99, 235, 0.065) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(37, 99, 235, 0.065) 1px, transparent 1px);
+  background-size: 40px 40px;
+  -webkit-mask-image: radial-gradient(ellipse 88% 85% at 50% 45%, rgba(0, 0, 0, 0.25) 0%, rgba(0, 0, 0, 0.85) 58%, transparent 100%);
+  mask-image: radial-gradient(ellipse 88% 85% at 50% 45%, rgba(0, 0, 0, 0.25) 0%, rgba(0, 0, 0, 0.85) 58%, transparent 100%);
+}
+
+[data-theme="dark"] .hero-arch-grid {
+  background-image:
+    linear-gradient(to right, rgba(56, 189, 248, 0.075) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(56, 189, 248, 0.075) 1px, transparent 1px);
+  -webkit-mask-image: radial-gradient(ellipse 86% 85% at 50% 45%, rgba(0, 0, 0, 0.18) 0%, rgba(0, 0, 0, 0.82) 56%, transparent 100%);
+  mask-image: radial-gradient(ellipse 86% 85% at 50% 45%, rgba(0, 0, 0, 0.18) 0%, rgba(0, 0, 0, 0.82) 56%, transparent 100%);
+}
+
+.hero-arch-aura {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 52% 62% at 50% 36%, rgba(56, 189, 248, 0.095), transparent 70%),
+    radial-gradient(ellipse 34% 65% at 6% 52%, rgba(37, 99, 235, 0.07), transparent 72%),
+    radial-gradient(ellipse 34% 65% at 94% 52%, rgba(14, 165, 233, 0.075), transparent 72%);
+}
+
+[data-theme="dark"] .hero-arch-aura {
+  background:
+    radial-gradient(ellipse 34% 65% at 4% 52%, rgba(37, 99, 235, 0.16), transparent 72%),
+    radial-gradient(ellipse 34% 65% at 96% 52%, rgba(56, 189, 248, 0.14), transparent 72%);
+}
+
+.hero-radar-wing {
+  display: none;
+  position: absolute;
+  top: 50%;
+  width: 390px;
+  height: 390px;
+  transform: translateY(-50%);
+  opacity: 0.72;
+}
+
+.hero-radar-left {
+  left: -86px;
+}
+
+.hero-radar-right {
+  right: -86px;
+}
+
+/* Trazo y nodos en Modo Claro (Apple Minimal Azul Cobalto + Cian) */
+.radar-ring {
+  fill: none;
+  vector-effect: non-scaling-stroke;
+}
+
+.radar-ring-outer {
+  stroke: rgba(37, 99, 235, 0.18);
+  stroke-width: 1.1;
+}
+
+.radar-ring-mid {
+  stroke: rgba(37, 99, 235, 0.34);
+  stroke-width: 1.3;
+}
+
+.radar-ring-dashed {
+  stroke: rgba(14, 165, 233, 0.42);
+  stroke-width: 1.25;
+  stroke-dasharray: 5 6;
+}
+
+.radar-ring-inner {
+  stroke: rgba(14, 165, 233, 0.32);
+  stroke-width: 1.2;
+}
+
+.radar-node-core {
+  fill: #2563eb;
+}
+
+.radar-node-halo {
+  fill: rgba(37, 99, 235, 0.18);
+}
+
+.reticle-ring {
+  fill: rgba(56, 189, 248, 0.05);
+  stroke: rgba(14, 165, 233, 0.44);
+  stroke-width: 1.1;
+  stroke-dasharray: 4 4;
+}
+
+.reticle-tick {
+  stroke: rgba(14, 165, 233, 0.48);
+  stroke-width: 1.1;
+  stroke-linecap: round;
+}
+
+.reticle-glow {
+  fill: rgba(56, 189, 248, 0.28);
+  animation: reticlePulse 3.4s ease-in-out infinite;
+}
+
+.reticle-dot {
+  fill: #0ea5e9;
+}
+
+/* Modo Nocturno (Aurora Futurista Azul Eléctrico + Cian) */
+[data-theme="dark"] .hero-radar-wing {
+  opacity: 0.85;
+}
+
+[data-theme="dark"] .radar-ring-outer {
+  stroke: rgba(59, 130, 246, 0.22);
+}
+
+[data-theme="dark"] .radar-ring-mid {
+  stroke: rgba(59, 130, 246, 0.42);
+}
+
+[data-theme="dark"] .radar-ring-dashed {
+  stroke: rgba(56, 189, 248, 0.5);
+}
+
+[data-theme="dark"] .radar-ring-inner {
+  stroke: rgba(56, 189, 248, 0.34);
+}
+
+[data-theme="dark"] .radar-node-core {
+  fill: #60a5fa;
+}
+
+[data-theme="dark"] .radar-node-halo {
+  fill: rgba(56, 189, 248, 0.26);
+}
+
+[data-theme="dark"] .reticle-ring {
+  fill: rgba(56, 189, 248, 0.07);
+  stroke: rgba(56, 189, 248, 0.52);
+}
+
+[data-theme="dark"] .reticle-tick {
+  stroke: rgba(125, 211, 252, 0.55);
+}
+
+[data-theme="dark"] .reticle-glow {
+  fill: rgba(56, 189, 248, 0.34);
+}
+
+[data-theme="dark"] .reticle-dot {
+  fill: #38bdf8;
+}
+
+/* Rotación orbital ultra suave a 60fps */
+.radar-spin-slow {
+  animation: radarSpin 44s linear infinite;
+}
+
+.radar-spin-rev {
+  animation: radarSpin 62s linear infinite reverse;
+}
+
+@keyframes radarSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes reticlePulse {
+  0%, 100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@media (min-width: 900px) {
+  .hero-radar-wing {
+    display: block;
+    width: 340px;
+    height: 340px;
+    opacity: 0.48;
+  }
+
+  .hero-radar-left {
+    left: -96px;
+  }
+
+  .hero-radar-right {
+    right: -96px;
+  }
+}
+
+@media (min-width: 1180px) {
+  .hero-radar-wing {
+    width: 430px;
+    height: 430px;
+    opacity: 0.92;
+  }
+
+  .hero-radar-left {
+    left: -74px;
+  }
+
+  .hero-radar-right {
+    right: -74px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .radar-spin-slow,
+  .radar-spin-rev,
+  .reticle-glow {
+    animation: none;
+  }
+}
