@@ -2,7 +2,7 @@
    Servicio Integral PV C.A. — Service Worker (Network-First, Safe Shell)
    ========================================================================== */
 
-const CACHE_NAME = "sipv-shell-v6";
+const CACHE_NAME = "sipv-shell-v7";
 const CORE_ASSETS = [
   "./",
   "./index.html",

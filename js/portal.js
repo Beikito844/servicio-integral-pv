@@ -11,7 +11,7 @@ const portalState = {
   clientInstallations: [],
   adminFiltered: { quotes: [], installations: [], tickets: [] },
   adminQuoteFilter: "todas", // "todas" | "pendiente" | "contactado" | "cerrado" | "descartado"
-  adminMaintOnly: false,
+  adminInstView: "todas", // "todas" | "alertas" | "mensualidades"
   demoQuotes: [
     {
       id: 101,
@@ -62,6 +62,30 @@ const portalState = {
       garantia_hasta: "2027-06-15",
       proximo_mantenimiento: "2026-12-28",
       estado: "activa",
+      notas: "[15/06/2026] Instalación inicial completada y validada",
+      monto_mensual: 185,
+      dia_cobro: 5,
+      ultimo_pago: null,
+      estado_pago: null,
+    },
+    {
+      id: 202,
+      cliente_nombre: "Inversiones Los Palos Grandes C.A.",
+      cliente_telefono: "0412-555-3410",
+      client_email: "operaciones@lospalosgrandes.demo",
+      direccion_zona: "Los Palos Grandes, Caracas",
+      modalidad: "Financiamiento",
+      equipos_resumen: "4 Cámaras IP ColorVu 4MP + NVR 4CH + Disco 2TB + Control de Acceso",
+      seriales: "NVR-DS7604-4120 · CAM-01 al 04",
+      fecha_instalacion: "2026-10-10",
+      garantia_hasta: "2027-10-10",
+      proximo_mantenimiento: "2027-04-10",
+      estado: "activa",
+      notas: "[10/10/2026] Entrega de sistema y configuración de app móvil",
+      monto_mensual: 120,
+      dia_cobro: 20,
+      ultimo_pago: new Date().toISOString().slice(0, 10),
+      estado_pago: "al_dia",
     },
   ],
   demoTickets: [
@@ -116,6 +140,7 @@ function formatoEstadoTexto(estado) {
   const mapa = {
     activa: "Activa",
     mantenimiento_pendiente: "Mantenimiento pendiente",
+    pausada: "Pausada",
     inactiva: "Inactiva",
     pendiente: "Pendiente",
     contactado: "En seguimiento",
@@ -124,10 +149,108 @@ function formatoEstadoTexto(estado) {
     abierta: "Abierta",
     en_proceso: "En proceso",
     resuelta: "Resuelta",
+    al_dia: "Cuota al día",
+    por_vencer: "Cuota por vencer",
+    vencida: "Cuota vencida",
   };
   if (mapa[estado]) return mapa[estado];
   const limpio = String(estado || "Activa").replace(/_/g, " ");
   return limpio.charAt(0).toUpperCase() + limpio.slice(1);
+}
+
+function obtenerHoyISO() {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, "0");
+  const d = String(now.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+function obtenerFechaDDMMYYYY(date = new Date()) {
+  const dd = String(date.getDate()).padStart(2, "0");
+  const mm = String(date.getMonth() + 1).padStart(2, "0");
+  const yyyy = date.getFullYear();
+  return `${dd}/${mm}/${yyyy}`;
+}
+
+function obtenerMesActualEs() {
+  const txt = new Date().toLocaleDateString("es-VE", { month: "long", year: "numeric" });
+  return txt.replace(/\s+de\s+/i, " ");
+}
+
+function formatearMontoUSD(valor, decimalesFijos = false) {
+  const n = Number(valor) || 0;
+  if (decimalesFijos) {
+    return n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+  return Number.isInteger(n)
+    ? n.toLocaleString("en-US")
+    : n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function esInstalacionMensual(inst) {
+  const mod = String(inst?.modalidad || "").toLowerCase();
+  return mod.includes("alquiler") || mod.includes("financ");
+}
+
+function calcularEstadoPago(inst) {
+  const now = new Date();
+  const currentYear = now.getFullYear();
+  const currentMonth = now.getMonth();
+  const todayDay = now.getDate();
+  const diaCobroRaw = Number(inst?.dia_cobro);
+  const diaCobro =
+    Number.isFinite(diaCobroRaw) && diaCobroRaw >= 1 && diaCobroRaw <= 31 ? Math.round(diaCobroRaw) : 5;
+
+  const ultimoPago = inst?.ultimo_pago;
+  if (ultimoPago) {
+    const parsed = new Date(String(ultimoPago).length === 10 ? `${ultimoPago}T12:00:00` : ultimoPago);
+    if (
+      !Number.isNaN(parsed.getTime()) &&
+      parsed.getFullYear() === currentYear &&
+      parsed.getMonth() === currentMonth
+    ) {
+      return { code: "al_dia", label: "Cuota al día", tone: "emerald", paidThisMonth: true, diaCobro };
+    }
+  }
+
+  const estadoManual = String(inst?.estado_pago || "").trim().toLowerCase();
+  if (estadoManual === "vencida") {
+    return { code: "vencida", label: "Cuota vencida", tone: "red", paidThisMonth: false, diaCobro };
+  }
+  if (todayDay > diaCobro) {
+    return { code: "vencida", label: "Cuota vencida", tone: "red", paidThisMonth: false, diaCobro };
+  }
+  if (estadoManual === "por_vencer" || diaCobro - todayDay <= 5) {
+    return { code: "por_vencer", label: "Cuota por vencer", tone: "amber", paidThisMonth: false, diaCobro };
+  }
+  return { code: "al_dia", label: "Al día", tone: "emerald", paidThisMonth: false, diaCobro };
+}
+
+function esErrorColumnaPagoFaltante(error) {
+  if (!error) return false;
+  const code = String(error.code || "").toUpperCase();
+  const msg = String(error.message || error.details || "").toLowerCase();
+  if (code === "42703" || code === "PGRST204") return true;
+  return (
+    msg.includes("monto_mensual") ||
+    msg.includes("dia_cobro") ||
+    msg.includes("ultimo_pago") ||
+    msg.includes("estado_pago") ||
+    (msg.includes("column") && (msg.includes("does not exist") || msg.includes("schema cache")))
+  );
+}
+
+let instNoticeTimer = null;
+function mostrarAvisoInstalaciones(texto, tipo = "info") {
+  const el = document.getElementById("admin-inst-notice");
+  if (!el) return;
+  mostrarAlerta(el, texto, tipo);
+  if (instNoticeTimer) clearTimeout(instNoticeTimer);
+  instNoticeTimer = setTimeout(() => {
+    ocultarAlerta(el);
+    instNoticeTimer = null;
+  }, 7000);
 }
 
 function normalizarZonaCaracas(raw) {
@@ -1024,6 +1147,888 @@ const TRASH_ICON_SVG = '<svg width="15" height="15" viewBox="0 0 24 24" fill="no
 
 const SHIELD_CHECK_ICON_SVG = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>';
 
+const CHECK_ICON_SVG = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>';
+
+const EDIT_ICON_SVG = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>';
+
+function actualizarBloqueoScrollModales() {
+  const overlays = [
+    document.getElementById("admin-confirm-modal"),
+    document.getElementById("admin-edit-inst-modal"),
+    document.getElementById("admin-pdf-builder-modal"),
+  ];
+  const algunoAbierto = overlays.some((el) => el && !el.classList.contains("is-hidden"));
+  document.body.style.overflow = algunoAbierto ? "hidden" : "";
+}
+
+async function marcarMantenimientoHecho(inst, triggerBtn = null) {
+  if (!inst) return;
+  const labelSpan = triggerBtn ? triggerBtn.querySelector("span") : null;
+  const originalLabel = labelSpan ? labelSpan.textContent : "";
+
+  if (triggerBtn) triggerBtn.disabled = true;
+  if (labelSpan) labelSpan.textContent = "Guardando...";
+
+  try {
+    const proximoMant = sumarMesesISO(new Date(), 6);
+    const notaLinea = `[${obtenerFechaDDMMYYYY()}] Mantenimiento preventivo realizado`;
+    const notasPrevias = String(inst.notas || "").trim();
+    const notasActualizadas = notasPrevias ? `${notasPrevias}\n${notaLinea}` : notaLinea;
+
+    if (portalState.demoMode === "admin") {
+      const target = portalState.demoInstallations.find((x) => String(x.id) === String(inst.id));
+      if (target) {
+        target.proximo_mantenimiento = proximoMant;
+        target.estado = "activa";
+        target.notas = notasActualizadas;
+      }
+      renderAdminDashboard(portalState.demoQuotes, portalState.demoInstallations, portalState.demoTickets);
+      mostrarAvisoInstalaciones(
+        `Mantenimiento registrado para ${inst.cliente_nombre}. Próximo mantenimiento: ${formatoFecha(proximoMant)}.`,
+        "success"
+      );
+      return;
+    }
+
+    const sb = getSupabaseClient();
+    if (!sb) {
+      mostrarAvisoInstalaciones("No hay conexión activa con Supabase.", "error");
+      return;
+    }
+
+    const { error } = await sb
+      .from("instalaciones")
+      .update({
+        proximo_mantenimiento: proximoMant,
+        estado: "activa",
+        notas: notasActualizadas,
+      })
+      .eq("id", inst.id);
+
+    if (error) {
+      mostrarAvisoInstalaciones(`No se pudo actualizar el mantenimiento: ${error.message}`, "error");
+      return;
+    }
+
+    await cargarDatosAdmin();
+    mostrarAvisoInstalaciones(
+      `Mantenimiento registrado para ${inst.cliente_nombre}. Próximo mantenimiento: ${formatoFecha(proximoMant)}.`,
+      "success"
+    );
+  } finally {
+    if (triggerBtn) triggerBtn.disabled = false;
+    if (labelSpan) labelSpan.textContent = originalLabel || "Mantenimiento hecho ✓";
+  }
+}
+
+async function marcarPagoRealizado(inst, triggerBtn = null) {
+  if (!inst) return;
+  const labelSpan = triggerBtn ? triggerBtn.querySelector("span") : null;
+  const originalLabel = labelSpan ? labelSpan.textContent : "";
+
+  if (triggerBtn) triggerBtn.disabled = true;
+  if (labelSpan) labelSpan.textContent = "Registrando...";
+
+  try {
+    const hoyISO = obtenerHoyISO();
+
+    if (portalState.demoMode === "admin") {
+      const target = portalState.demoInstallations.find((x) => String(x.id) === String(inst.id));
+      if (target) {
+        target.ultimo_pago = hoyISO;
+        target.estado_pago = "al_dia";
+      }
+      renderAdminDashboard(portalState.demoQuotes, portalState.demoInstallations, portalState.demoTickets);
+      mostrarAvisoInstalaciones(
+        `Pago mensual registrado para ${inst.cliente_nombre} (${formatoFecha(hoyISO)}).`,
+        "success"
+      );
+      return;
+    }
+
+    const sb = getSupabaseClient();
+    if (!sb) {
+      mostrarAvisoInstalaciones("No hay conexión activa con Supabase.", "error");
+      return;
+    }
+
+    const { error } = await sb
+      .from("instalaciones")
+      .update({
+        ultimo_pago: hoyISO,
+        estado_pago: "al_dia",
+      })
+      .eq("id", inst.id);
+
+    if (error) {
+      if (esErrorColumnaPagoFaltante(error)) {
+        mostrarAvisoInstalaciones(
+          "Faltan las columnas de mensualidad en Supabase. Ejecuta la actualización SQL de mensualidades para guardar pagos.",
+          "info"
+        );
+      } else {
+        mostrarAvisoInstalaciones(`No se pudo registrar el pago: ${error.message}`, "error");
+      }
+      return;
+    }
+
+    await cargarDatosAdmin();
+    mostrarAvisoInstalaciones(
+      `Pago mensual registrado para ${inst.cliente_nombre} (${formatoFecha(hoyISO)}).`,
+      "success"
+    );
+  } finally {
+    if (triggerBtn) triggerBtn.disabled = false;
+    if (labelSpan) labelSpan.textContent = originalLabel || "Marcar pagado ✓";
+  }
+}
+
+/* =========================================================================
+   Modal: Editar Instalación (Feature #4 + #5)
+   ========================================================================= */
+function cerrarModalEditarInstalacion() {
+  const modal = document.getElementById("admin-edit-inst-modal");
+  if (!modal) return;
+  modal.classList.add("is-hidden");
+  ocultarAlerta(document.getElementById("admin-edit-inst-feedback"));
+  actualizarBloqueoScrollModales();
+}
+
+function abrirModalEditarInstalacion(inst) {
+  if (!inst) return;
+  const modal = document.getElementById("admin-edit-inst-modal");
+  if (!modal) return;
+
+  const setVal = (id, val) => {
+    const el = document.getElementById(id);
+    if (el) el.value = val ?? "";
+  };
+
+  const codeEl = document.getElementById("admin-edit-inst-code");
+  if (codeEl) codeEl.textContent = formatearCodigoServicio(inst.id);
+
+  setVal("edit-inst-id", inst.id);
+  setVal("edit-inst-nombre", inst.cliente_nombre || "");
+  setVal("edit-inst-telefono", inst.cliente_telefono || "");
+  setVal("edit-inst-email", inst.client_email || "");
+  setVal("edit-inst-zona", inst.direccion_zona || "");
+
+  const modSelect = document.getElementById("edit-inst-modalidad");
+  if (modSelect) {
+    const modVal = inst.modalidad || "Alquiler Mensual";
+    const existe = Array.from(modSelect.options).some((o) => o.value === modVal);
+    modSelect.value = existe ? modVal : "Suministro e Instalación";
+  }
+
+  setVal("edit-inst-equipos", inst.equipos_resumen || "");
+  setVal("edit-inst-seriales", inst.seriales || "");
+  setVal("edit-inst-fecha", inst.fecha_instalacion ? String(inst.fecha_instalacion).slice(0, 10) : "");
+  setVal("edit-inst-garantia", inst.garantia_hasta ? String(inst.garantia_hasta).slice(0, 10) : "");
+  setVal("edit-inst-mantenimiento", inst.proximo_mantenimiento ? String(inst.proximo_mantenimiento).slice(0, 10) : "");
+  setVal("edit-inst-estado", ["activa", "mantenimiento_pendiente", "pausada"].includes(inst.estado) ? inst.estado : "activa");
+  setVal("edit-inst-notas", inst.notas || "");
+
+  setVal("edit-inst-monto", inst.monto_mensual != null && Number(inst.monto_mensual) > 0 ? inst.monto_mensual : "");
+  setVal("edit-inst-dia-cobro", inst.dia_cobro != null && Number(inst.dia_cobro) > 0 ? inst.dia_cobro : "");
+  setVal("edit-inst-ultimo-pago", inst.ultimo_pago ? String(inst.ultimo_pago).slice(0, 10) : "");
+
+  const estadoPagoCalculado = inst.estado_pago || calcularEstadoPago(inst).code;
+  setVal(
+    "edit-inst-estado-pago",
+    ["al_dia", "por_vencer", "vencida"].includes(estadoPagoCalculado) ? estadoPagoCalculado : "al_dia"
+  );
+
+  ocultarAlerta(document.getElementById("admin-edit-inst-feedback"));
+  modal.classList.remove("is-hidden");
+  actualizarBloqueoScrollModales();
+  const focusEl = document.getElementById("edit-inst-nombre");
+  if (focusEl) setTimeout(() => focusEl.focus(), 40);
+}
+
+function inicializarModalEditarInstalacion() {
+  const modal = document.getElementById("admin-edit-inst-modal");
+  const form = document.getElementById("admin-edit-inst-form");
+  const btnClose = document.getElementById("btn-edit-inst-close");
+  const btnCancel = document.getElementById("btn-edit-inst-cancel");
+  const btnSave = document.getElementById("btn-edit-inst-save");
+  const fb = document.getElementById("admin-edit-inst-feedback");
+  if (!modal || !form) return;
+
+  if (btnClose) btnClose.addEventListener("click", cerrarModalEditarInstalacion);
+  if (btnCancel) btnCancel.addEventListener("click", cerrarModalEditarInstalacion);
+  modal.addEventListener("click", (e) => {
+    if (e.target === modal) cerrarModalEditarInstalacion();
+  });
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const idRaw = document.getElementById("edit-inst-id").value;
+    const id = Number(idRaw);
+    if (!Number.isFinite(id) || id <= 0) return;
+
+    const basePayload = {
+      cliente_nombre: document.getElementById("edit-inst-nombre").value.trim(),
+      cliente_telefono: document.getElementById("edit-inst-telefono").value.trim(),
+      client_email: document.getElementById("edit-inst-email").value.trim(),
+      direccion_zona: document.getElementById("edit-inst-zona").value.trim(),
+      modalidad: document.getElementById("edit-inst-modalidad").value,
+      equipos_resumen: document.getElementById("edit-inst-equipos").value.trim(),
+      seriales: document.getElementById("edit-inst-seriales").value.trim(),
+      fecha_instalacion: document.getElementById("edit-inst-fecha").value || obtenerHoyISO(),
+      garantia_hasta: document.getElementById("edit-inst-garantia").value || null,
+      proximo_mantenimiento: document.getElementById("edit-inst-mantenimiento").value || null,
+      estado: document.getElementById("edit-inst-estado").value || "activa",
+      notas: document.getElementById("edit-inst-notas").value.trim(),
+    };
+
+    const montoRaw = parseFloat(document.getElementById("edit-inst-monto").value);
+    const diaCobroRaw = parseInt(document.getElementById("edit-inst-dia-cobro").value, 10);
+    const ultimoPagoVal = document.getElementById("edit-inst-ultimo-pago").value || null;
+    const estadoPagoVal = document.getElementById("edit-inst-estado-pago").value || "al_dia";
+
+    const paymentPayload = {
+      monto_mensual: Number.isFinite(montoRaw) && montoRaw > 0 ? montoRaw : null,
+      dia_cobro:
+        Number.isFinite(diaCobroRaw) && diaCobroRaw >= 1 && diaCobroRaw <= 31 ? diaCobroRaw : null,
+      ultimo_pago: ultimoPagoVal,
+      estado_pago: estadoPagoVal,
+    };
+
+    const fullPayload = { ...basePayload, ...paymentPayload };
+
+    if (portalState.demoMode === "admin") {
+      const target = portalState.demoInstallations.find((x) => Number(x.id) === id);
+      if (target) {
+        Object.assign(target, fullPayload);
+      }
+      cerrarModalEditarInstalacion();
+      renderAdminDashboard(portalState.demoQuotes, portalState.demoInstallations, portalState.demoTickets);
+      mostrarAvisoInstalaciones("Cambios guardados en la instalación (modo demo).", "success");
+      return;
+    }
+
+    const sb = getSupabaseClient();
+    if (!sb) {
+      mostrarAlerta(fb, "No hay conexión activa con Supabase.", "error");
+      return;
+    }
+
+    if (btnSave) {
+      btnSave.disabled = true;
+      btnSave.textContent = "Guardando...";
+    }
+    ocultarAlerta(fb);
+
+    try {
+      const { error } = await sb.from("instalaciones").update(fullPayload).eq("id", id);
+      if (error) {
+        if (esErrorColumnaPagoFaltante(error)) {
+          const { error: baseErr } = await sb.from("instalaciones").update(basePayload).eq("id", id);
+          if (baseErr) {
+            mostrarAlerta(fb, `Error al guardar cambios: ${baseErr.message}`, "error");
+            return;
+          }
+          cerrarModalEditarInstalacion();
+          await cargarDatosAdmin();
+          mostrarAvisoInstalaciones(
+            "Instalación actualizada. Nota: para guardar monto mensual, día de cobro y estado de pago, ejecuta primero la actualización SQL de mensualidades en Supabase.",
+            "info"
+          );
+          return;
+        }
+        mostrarAlerta(fb, `Error al guardar cambios: ${error.message}`, "error");
+        return;
+      }
+
+      cerrarModalEditarInstalacion();
+      await cargarDatosAdmin();
+      mostrarAvisoInstalaciones("Instalación actualizada correctamente.", "success");
+    } finally {
+      if (btnSave) {
+        btnSave.disabled = false;
+        btnSave.textContent = "Guardar cambios";
+      }
+    }
+  });
+}
+
+/* =========================================================================
+   Modal: Generador de Presupuesto Formal PDF a medida (Feature #6)
+   ========================================================================= */
+function cerrarModalPdfBuilder() {
+  const modal = document.getElementById("admin-pdf-builder-modal");
+  if (!modal) return;
+  modal.classList.add("is-hidden");
+  ocultarAlerta(document.getElementById("admin-pdf-feedback"));
+  actualizarBloqueoScrollModales();
+}
+
+function recalcularTotalPdf() {
+  const list = document.getElementById("pdf-items-list");
+  const totalEl = document.getElementById("pdf-total-display");
+  const modEl = document.getElementById("pdf-modalidad");
+  if (!list || !totalEl) return 0;
+
+  let total = 0;
+  list.querySelectorAll(".pdf-item-row").forEach((row) => {
+    const qty = Math.max(0, parseFloat(row.querySelector(".pdf-item-qty")?.value) || 0);
+    const price = Math.max(0, parseFloat(row.querySelector(".pdf-item-price")?.value) || 0);
+    const sub = qty * price;
+    total += sub;
+    const subEl = row.querySelector(".pdf-item-sub");
+    if (subEl) subEl.textContent = `$${formatearMontoUSD(sub, true)}`;
+  });
+
+  const esAlquiler = String(modEl?.value || "").toLowerCase().includes("alquiler");
+  totalEl.textContent = `$${formatearMontoUSD(total, true)} USD${esAlquiler ? " / mes" : ""}`;
+  return total;
+}
+
+function crearFilaItemPdf(desc = "", qty = 1, price = 0) {
+  const list = document.getElementById("pdf-items-list");
+  if (!list) return;
+
+  const row = document.createElement("div");
+  row.className = "pdf-item-row";
+  row.innerHTML = `
+    <input type="text" class="text-input pdf-item-desc" placeholder="Descripción del equipo o servicio" value="${escapeHtml(desc)}" aria-label="Descripción del ítem" />
+    <input type="number" class="text-input pdf-item-qty" min="1" step="1" value="${escapeHtml(qty)}" aria-label="Cantidad" />
+    <input type="number" class="text-input pdf-item-price" min="0" step="0.01" value="${escapeHtml(price)}" aria-label="Precio unitario USD" />
+    <span class="pdf-item-sub">$0.00</span>
+    <button type="button" class="pdf-item-remove" aria-label="Eliminar ítem" title="Eliminar ítem">&times;</button>
+  `;
+
+  row.querySelectorAll("input").forEach((inp) => {
+    inp.addEventListener("input", recalcularTotalPdf);
+  });
+
+  const removeBtn = row.querySelector(".pdf-item-remove");
+  if (removeBtn) {
+    removeBtn.addEventListener("click", () => {
+      if (list.querySelectorAll(".pdf-item-row").length <= 1) {
+        row.querySelector(".pdf-item-desc").value = "";
+        row.querySelector(".pdf-item-qty").value = "1";
+        row.querySelector(".pdf-item-price").value = "0";
+      } else {
+        row.remove();
+      }
+      recalcularTotalPdf();
+    });
+  }
+
+  list.appendChild(row);
+  recalcularTotalPdf();
+}
+
+function inicializarFilasDefaultPdf() {
+  const list = document.getElementById("pdf-items-list");
+  if (!list) return;
+  list.innerHTML = "";
+  crearFilaItemPdf("Sistema CCTV 8 Cámaras IP 4MP + NVR 8CH + Disco 2TB", 1, 680);
+  crearFilaItemPdf("Instalación, cableado estructurado, configuración app móvil y garantía 1 año", 1, 180);
+}
+
+function obtenerDatosPresupuestoPdf() {
+  const cliente = (document.getElementById("pdf-cliente")?.value || "").trim();
+  const zona = (document.getElementById("pdf-zona")?.value || "").trim();
+  const telefono = (document.getElementById("pdf-telefono")?.value || "").trim();
+  const modalidad = document.getElementById("pdf-modalidad")?.value || "Suministro e Instalación";
+  const validez = (document.getElementById("pdf-validez")?.value || "7 días hábiles").trim();
+  const notas = (document.getElementById("pdf-notas")?.value || "").trim();
+
+  const items = [];
+  document.querySelectorAll("#pdf-items-list .pdf-item-row").forEach((row) => {
+    const desc = (row.querySelector(".pdf-item-desc")?.value || "").trim();
+    const qty = Math.max(1, parseFloat(row.querySelector(".pdf-item-qty")?.value) || 1);
+    const price = Math.max(0, parseFloat(row.querySelector(".pdf-item-price")?.value) || 0);
+    if (desc) {
+      items.push({ desc, qty, price, subtotal: qty * price });
+    }
+  });
+
+  const total = items.reduce((sum, it) => sum + it.subtotal, 0);
+  return { cliente, zona, telefono, modalidad, validez, notas, items, total };
+}
+
+function abrirModalPdfBuilder() {
+  const modal = document.getElementById("admin-pdf-builder-modal");
+  const list = document.getElementById("pdf-items-list");
+  if (!modal) return;
+  if (list && list.children.length === 0) {
+    inicializarFilasDefaultPdf();
+  } else {
+    recalcularTotalPdf();
+  }
+  ocultarAlerta(document.getElementById("admin-pdf-feedback"));
+  modal.classList.remove("is-hidden");
+  actualizarBloqueoScrollModales();
+  const focusEl = document.getElementById("pdf-cliente");
+  if (focusEl) setTimeout(() => focusEl.focus(), 40);
+}
+
+async function generarPresupuestoCustomPDF(triggerBtn = null) {
+  const fb = document.getElementById("admin-pdf-feedback");
+  const datos = obtenerDatosPresupuestoPdf();
+  if (!datos.cliente) {
+    mostrarAlerta(fb, "Ingresa el nombre del cliente o condominio antes de generar el PDF.", "error");
+    return;
+  }
+  if (!datos.items.length) {
+    mostrarAlerta(fb, "Agrega al menos un ítem con descripción para generar el presupuesto.", "error");
+    return;
+  }
+
+  const jsPDFCtor = window.jspdf && window.jspdf.jsPDF;
+  if (!jsPDFCtor) {
+    mostrarAlerta(fb, "La librería de PDF aún no está disponible. Verifica tu conexión e intenta de nuevo.", "error");
+    return;
+  }
+
+  const labelSpan = triggerBtn ? triggerBtn.querySelector("span") : null;
+  const originalLabel = labelSpan ? labelSpan.textContent : "";
+  if (triggerBtn) triggerBtn.disabled = true;
+  if (labelSpan) labelSpan.textContent = "Generando PDF...";
+  ocultarAlerta(fb);
+
+  try {
+    const logoDataUrl = await cargarLogoDataUrl("assets/logo.png");
+    const doc = new jsPDFCtor({ orientation: "portrait", unit: "mm", format: "a4" });
+    const pageW = doc.internal.pageSize.getWidth();
+    const pageH = doc.internal.pageSize.getHeight();
+    const marginX = 15;
+    const contentW = pageW - marginX * 2;
+    const hoyISO = obtenerHoyISO();
+    const fechaEmision = limpiarTextoPdf(formatoFecha(hoyISO)).replace(/\./g, "");
+    const refCodigo = `PRES-${hoyISO.replace(/-/g, "")}`;
+    const esAlquiler = datos.modalidad.toLowerCase().includes("alquiler");
+
+    const NAVY = [11, 27, 50];
+    const NAVY_MID = [19, 41, 75];
+    const BLUE = [18, 70, 166];
+    const BLUE_BG = [239, 244, 255];
+    const RED = [200, 30, 43];
+    const INK_900 = [15, 23, 42];
+    const INK_700 = [51, 65, 85];
+    const INK_500 = [100, 116, 139];
+    const BORDER = [203, 213, 225];
+    const SUBTLE = [248, 250, 252];
+
+    const drawFooter = () => {
+      const footY = pageH - 16;
+      doc.setDrawColor(...BORDER);
+      doc.setLineWidth(0.3);
+      doc.line(marginX, footY, pageW - marginX, footY);
+
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(8.2);
+      doc.setTextColor(...NAVY);
+      doc.text(
+        "Servicio Integral PV C.A. · Caracas, Venezuela · WhatsApp: +58 414-118-4141 · Instagram: @serviciointegralpv_ccs",
+        pageW / 2,
+        footY + 5.2,
+        { align: "center" }
+      );
+
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(7.2);
+      doc.setTextColor(...INK_500);
+      doc.text(
+        `Presupuesto técnico formal emitido el ${fechaEmision} · Referencia: ${refCodigo}`,
+        pageW / 2,
+        footY + 9.8,
+        { align: "center" }
+      );
+    };
+
+    // 1. Banner corporativo azul marino #0B1B32
+    doc.setFillColor(...NAVY);
+    doc.rect(0, 0, pageW, 43, "F");
+    doc.setFillColor(...RED);
+    doc.rect(0, 43, pageW, 1.8, "F");
+
+    const logoCx = 27;
+    const logoCy = 21.5;
+    doc.setFillColor(255, 255, 255);
+    doc.circle(logoCx, logoCy, 13.5, "F");
+    if (logoDataUrl) {
+      doc.addImage(logoDataUrl, "PNG", logoCx - 12, logoCy - 12, 24, 24);
+    } else {
+      doc.setDrawColor(...BLUE);
+      doc.setLineWidth(0.8);
+      doc.circle(logoCx, logoCy, 11.5, "S");
+      doc.setTextColor(...NAVY);
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(12);
+      doc.text("SIPV", logoCx, logoCy + 1.5, { align: "center" });
+    }
+
+    doc.setTextColor(255, 255, 255);
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(16);
+    doc.text("SERVICIO INTEGRAL PV C.A.", 46, 16);
+
+    doc.setTextColor(186, 230, 253);
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(10.5);
+    doc.text("Presupuesto Técnico Formal", 46, 23.5);
+
+    doc.setTextColor(203, 213, 225);
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(8.1);
+    doc.text("Seguridad Electrónica · Videovigilancia CCTV · Control de Acceso · Caracas", 46, 30);
+    doc.text("WhatsApp: +58 414-118-4141  ·  @serviciointegralpv_ccs", 46, 35.2);
+
+    const badgeW = 46;
+    const badgeX = pageW - marginX - badgeW;
+    doc.setFillColor(...NAVY_MID);
+    doc.setDrawColor(56, 189, 248);
+    doc.setLineWidth(0.35);
+    doc.roundedRect(badgeX, 9.5, badgeW, 24, 2.5, 2.5, "FD");
+
+    doc.setTextColor(148, 163, 184);
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(6.6);
+    doc.text("REFERENCIA", badgeX + badgeW / 2, 15, { align: "center" });
+
+    doc.setTextColor(255, 255, 255);
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(10.5);
+    doc.text(refCodigo, badgeX + badgeW / 2, 22.5, { align: "center" });
+
+    doc.setTextColor(186, 230, 253);
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(7.2);
+    doc.text(`Fecha: ${fechaEmision}`, badgeX + badgeW / 2, 29.5, { align: "center" });
+
+    let y = 53;
+
+    const drawSectionTitle = (numero, titulo) => {
+      doc.setFillColor(...BLUE);
+      doc.rect(marginX, y - 3.6, 2.4, 4.8, "F");
+      doc.setTextColor(...NAVY);
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(10.2);
+      doc.text(`${numero}. ${titulo}`, marginX + 5, y);
+      y += 4;
+    };
+
+    // 2. Caja de datos del cliente
+    drawSectionTitle("1", "DATOS DEL CLIENTE Y CONDICIONES GENERALES");
+    const boxY = y;
+    const clienteTxt = limpiarTextoPdf(datos.cliente);
+    const zonaTxt = limpiarTextoPdf(datos.zona || "Caracas, Venezuela");
+    const telTxt = limpiarTextoPdf(datos.telefono || "Por confirmar");
+    const modTxt = limpiarTextoPdf(datos.modalidad);
+    const validezTxt = limpiarTextoPdf(datos.validez || "7 días hábiles");
+
+    const clienteLines = doc.splitTextToSize(clienteTxt, 82);
+    const zonaLines = doc.splitTextToSize(zonaTxt, 82);
+    const row1H = Math.max(clienteLines.length, zonaLines.length) * 4.5 + 7;
+    const boxH = row1H + 16;
+
+    doc.setFillColor(...SUBTLE);
+    doc.setDrawColor(...BORDER);
+    doc.setLineWidth(0.3);
+    doc.roundedRect(marginX, boxY, contentW, boxH, 3, 3, "FD");
+
+    const col1X = marginX + 6;
+    const col2X = marginX + contentW / 2 + 4;
+    let cy = boxY + 6.5;
+
+    const drawClientField = (x, label, value) => {
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(7);
+      doc.setTextColor(...INK_500);
+      doc.text(label.toUpperCase(), x, cy);
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(9.4);
+      doc.setTextColor(...INK_900);
+      doc.text(value, x, cy + 4.7);
+    };
+
+    drawClientField(col1X, "Cliente / Condominio", clienteLines);
+    drawClientField(col2X, "Zona / Ubicación", zonaLines);
+    cy += row1H;
+
+    doc.setDrawColor(226, 232, 240);
+    doc.line(marginX + 5, cy - 3.5, marginX + contentW - 5, cy - 3.5);
+
+    const col3W = (contentW - 12) / 3;
+    drawClientField(marginX + 6, "Teléfono / WhatsApp", telTxt);
+    drawClientField(marginX + 6 + col3W, "Modalidad", modTxt);
+    drawClientField(marginX + 6 + col3W * 2, "Validez", validezTxt);
+
+    y = boxY + boxH + 10;
+
+    // 3. Tabla de ítems con filas alternadas
+    drawSectionTitle("2", "DETALLE DE EQUIPOS Y SERVICIOS");
+
+    const colNumW = 10;
+    const colQtyW = 16;
+    const colPriceW = 28;
+    const colSubW = 30;
+    const colDescW = contentW - colNumW - colQtyW - colPriceW - colSubW;
+
+    const xNum = marginX;
+    const xDesc = xNum + colNumW;
+    const xQty = xDesc + colDescW;
+    const xPrice = xQty + colQtyW;
+    const xSub = xPrice + colPriceW;
+
+    const drawTableHeader = () => {
+      const hdrH = 8.5;
+      doc.setFillColor(...NAVY_MID);
+      doc.roundedRect(marginX, y, contentW, hdrH, 1.8, 1.8, "F");
+      doc.setTextColor(255, 255, 255);
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(7.8);
+      doc.text("#", xNum + colNumW / 2, y + 5.6, { align: "center" });
+      doc.text("DESCRIPCIÓN", xDesc + 3, y + 5.6);
+      doc.text("CANT.", xQty + colQtyW / 2, y + 5.6, { align: "center" });
+      doc.text("P. UNIT (USD)", xPrice + colPriceW - 3, y + 5.6, { align: "right" });
+      doc.text("SUBTOTAL", xSub + colSubW - 3, y + 5.6, { align: "right" });
+      y += hdrH;
+    };
+
+    drawTableHeader();
+
+    datos.items.forEach((item, idx) => {
+      const descClean = limpiarTextoPdf(item.desc);
+      const descLines = doc.splitTextToSize(descClean, colDescW - 6);
+      const rowH = Math.max(10, descLines.length * 4.5 + 5);
+
+      if (y + rowH > pageH - 58) {
+        drawFooter();
+        doc.addPage();
+        y = 18;
+        drawTableHeader();
+      }
+
+      if (idx % 2 === 1) {
+        doc.setFillColor(...SUBTLE);
+      } else {
+        doc.setFillColor(255, 255, 255);
+      }
+      doc.setDrawColor(...BORDER);
+      doc.setLineWidth(0.25);
+      doc.rect(marginX, y, contentW, rowH, "FD");
+
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(8.5);
+      doc.setTextColor(...INK_500);
+      doc.text(String(idx + 1), xNum + colNumW / 2, y + 6, { align: "center" });
+
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(8.9);
+      doc.setTextColor(...INK_900);
+      doc.text(descLines, xDesc + 3, y + 5.8);
+
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(8.8);
+      doc.setTextColor(...INK_700);
+      doc.text(String(item.qty), xQty + colQtyW / 2, y + 6, { align: "center" });
+      doc.text(`$${formatearMontoUSD(item.price, true)}`, xPrice + colPriceW - 3, y + 6, { align: "right" });
+
+      doc.setFont("helvetica", "bold");
+      doc.setTextColor(...NAVY);
+      doc.text(`$${formatearMontoUSD(item.subtotal, true)}`, xSub + colSubW - 3, y + 6, { align: "right" });
+
+      y += rowH;
+    });
+
+    y += 5;
+
+    // 4. Resumen Total USD destacado
+    if (y + 22 > pageH - 42) {
+      drawFooter();
+      doc.addPage();
+      y = 20;
+    }
+
+    const totalBoxW = 86;
+    const totalBoxX = pageW - marginX - totalBoxW;
+    const totalBoxH = 16;
+    doc.setFillColor(...BLUE_BG);
+    doc.setDrawColor(...BLUE);
+    doc.setLineWidth(0.5);
+    doc.roundedRect(totalBoxX, y, totalBoxW, totalBoxH, 2.5, 2.5, "FD");
+
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(7.6);
+    doc.setTextColor(...INK_500);
+    doc.text(
+      esAlquiler ? "TOTAL MENSUAL ESTIMADO" : "TOTAL PRESUPUESTO (USD)",
+      totalBoxX + 5,
+      y + 6.2
+    );
+
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(13.5);
+    doc.setTextColor(...NAVY);
+    doc.text(
+      `$${formatearMontoUSD(datos.total, true)} USD${esAlquiler ? " / mes" : ""}`,
+      totalBoxX + totalBoxW - 5,
+      y + 12.2,
+      { align: "right" }
+    );
+
+    y += totalBoxH + 10;
+
+    // 5. Notas, condiciones y garantía
+    if (y + 30 > pageH - 40) {
+      drawFooter();
+      doc.addPage();
+      y = 20;
+    }
+
+    drawSectionTitle("3", "CONDICIONES, ALCANCE Y GARANTÍA");
+    const notasLimpias = limpiarTextoPdf(
+      datos.notas ||
+        "Incluye suministro e instalación profesional, configuración de acceso remoto en app móvil y garantía técnica por 1 año."
+    );
+    const notasLines = doc.splitTextToSize(notasLimpias, contentW - 8);
+    const notasBoxH = Math.max(18, notasLines.length * 4.6 + 10);
+
+    doc.setFillColor(...SUBTLE);
+    doc.setDrawColor(...BORDER);
+    doc.setLineWidth(0.3);
+    doc.roundedRect(marginX, y, contentW, notasBoxH, 2.5, 2.5, "FD");
+
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(8.7);
+    doc.setTextColor(...INK_700);
+    doc.text(notasLines, marginX + 4, y + 6.5);
+    y += notasBoxH + 10;
+
+    // 6. Línea de firma y aprobación
+    const footY = pageH - 16;
+    if (y + 22 > footY - 8) {
+      drawFooter();
+      doc.addPage();
+      y = 26;
+    }
+    const sigY = Math.min(Math.max(y + 12, 246), footY - 16);
+    const sigW = 68;
+    const leftSigX = marginX + 10;
+    const rightSigX = pageW - marginX - 10 - sigW;
+
+    doc.setDrawColor(...INK_500);
+    doc.setLineWidth(0.35);
+    doc.line(leftSigX, sigY, leftSigX + sigW, sigY);
+    doc.line(rightSigX, sigY, rightSigX + sigW, sigY);
+
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(8.6);
+    doc.setTextColor(...NAVY);
+    doc.text("Por Servicio Integral PV C.A.", leftSigX + sigW / 2, sigY + 5, { align: "center" });
+    doc.text("Aprobación del Cliente", rightSigX + sigW / 2, sigY + 5, { align: "center" });
+
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(7.8);
+    doc.setTextColor(...INK_500);
+    doc.text("Dirección Técnica", leftSigX + sigW / 2, sigY + 9.5, { align: "center" });
+    const clienteFirma = clienteTxt.length > 34 ? `${clienteTxt.slice(0, 31)}...` : clienteTxt;
+    doc.text(clienteFirma, rightSigX + sigW / 2, sigY + 9.5, { align: "center" });
+
+    drawFooter();
+
+    doc.save(`presupuesto-sipv-${hoyISO}.pdf`);
+    mostrarAlerta(fb, `Presupuesto descargado como presupuesto-sipv-${hoyISO}.pdf`, "success");
+  } finally {
+    if (triggerBtn) triggerBtn.disabled = false;
+    if (labelSpan) labelSpan.textContent = originalLabel || "Descargar Presupuesto PDF";
+  }
+}
+
+function inicializarModalPdfBuilder() {
+  const btnOpen = document.getElementById("btn-open-pdf-builder");
+  const modal = document.getElementById("admin-pdf-builder-modal");
+  const form = document.getElementById("admin-pdf-builder-form");
+  const btnClose = document.getElementById("btn-pdf-builder-close");
+  const btnAddItem = document.getElementById("btn-pdf-add-item");
+  const btnWa = document.getElementById("btn-pdf-wa");
+  const btnGenerate = document.getElementById("btn-pdf-generate");
+  const modSelect = document.getElementById("pdf-modalidad");
+  const fb = document.getElementById("admin-pdf-feedback");
+
+  if (btnOpen) {
+    btnOpen.addEventListener("click", abrirModalPdfBuilder);
+  }
+  if (!modal || !form) return;
+
+  if (btnClose) btnClose.addEventListener("click", cerrarModalPdfBuilder);
+  modal.addEventListener("click", (e) => {
+    if (e.target === modal) cerrarModalPdfBuilder();
+  });
+
+  if (btnAddItem) {
+    btnAddItem.addEventListener("click", () => {
+      crearFilaItemPdf("", 1, 0);
+      const inputs = document.querySelectorAll("#pdf-items-list .pdf-item-desc");
+      const last = inputs[inputs.length - 1];
+      if (last) last.focus();
+    });
+  }
+
+  if (modSelect) {
+    modSelect.addEventListener("change", recalcularTotalPdf);
+  }
+
+  if (btnWa) {
+    btnWa.addEventListener("click", () => {
+      const datos = obtenerDatosPresupuestoPdf();
+      if (!datos.items.length) {
+        mostrarAlerta(fb, "Agrega al menos un ítem antes de enviar por WhatsApp.", "error");
+        return;
+      }
+      ocultarAlerta(fb);
+      const esAlquiler = datos.modalidad.toLowerCase().includes("alquiler");
+      const lineasItems = datos.items
+        .map(
+          (it, idx) =>
+            `${idx + 1}. ${it.desc} (x${it.qty}) — $${formatearMontoUSD(it.subtotal, true)} USD`
+        )
+        .join("\n");
+      const saludo = datos.cliente ? `Hola ${datos.cliente}, ` : "Hola, ";
+      const msg = [
+        `${saludo}te compartimos el presupuesto técnico formal de Servicio Integral PV C.A.:`,
+        "",
+        `• Modalidad: ${datos.modalidad}`,
+        datos.zona ? `• Zona: ${datos.zona}` : null,
+        `• Validez: ${datos.validez}`,
+        "",
+        "Detalle:",
+        lineasItems,
+        "",
+        `Total estimado: $${formatearMontoUSD(datos.total, true)} USD${esAlquiler ? " / mes" : ""}`,
+        datos.notas ? `\nNotas: ${datos.notas}` : null,
+        "\nQuedamos atentos para coordinar la instalación o inspección técnica.",
+      ]
+        .filter(Boolean)
+        .join("\n");
+
+      const waHref = construirLinkWaAdmin(datos.telefono, msg);
+      window.open(waHref, "_blank", "noopener,noreferrer");
+    });
+  }
+
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    generarPresupuestoCustomPDF(btnGenerate);
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape") return;
+    const editModal = document.getElementById("admin-edit-inst-modal");
+    const pdfModal = document.getElementById("admin-pdf-builder-modal");
+    if (editModal && !editModal.classList.contains("is-hidden")) {
+      cerrarModalEditarInstalacion();
+    } else if (pdfModal && !pdfModal.classList.contains("is-hidden")) {
+      cerrarModalPdfBuilder();
+    }
+  });
+}
+
 let confirmModalCleanup = null;
 
 function abrirConfirmacionBorrado({ title, message, onConfirm }) {
@@ -1208,6 +2213,11 @@ function pasarCotizacionAInstalacion(quote) {
   setVal("inst-fecha", hoyISO);
   setVal("inst-garantia", sumarMesesISO(hoy, 12));
   setVal("inst-mantenimiento", sumarMesesISO(hoy, 6));
+  setVal(
+    "inst-monto",
+    modalidadVal === "Alquiler Mensual" && Number(quote.rango_min) > 0 ? String(quote.rango_min) : ""
+  );
+  setVal("inst-dia-cobro", modalidadVal !== "Suministro e Instalación" ? "5" : "");
 
   const fb = document.getElementById("admin-inst-feedback");
   if (fb) {
@@ -1356,9 +2366,6 @@ function renderAdminDashboard(quotes, installations, tickets) {
     else if (diffDays <= 30) soonCount += 1;
   });
   const totalMaintAlerts = overdueCount + soonCount;
-  if (totalMaintAlerts === 0 && portalState.adminMaintOnly) {
-    portalState.adminMaintOnly = false;
-  }
 
   document.getElementById("kpi-pending-quotes").textContent = String(pendingQuotes);
   document.getElementById("kpi-active-inst").textContent = String(activeInst);
@@ -1413,26 +2420,49 @@ function renderAdminDashboard(quotes, installations, tickets) {
       inst.modalidad,
       inst.equipos_resumen,
       inst.seriales,
-      inst.client_email
+      inst.client_email,
+      inst.notas
     )
   );
-  const filteredInst = (
-    portalState.adminMaintOnly && totalMaintAlerts > 0
-      ? searchedInst.filter((inst) => {
-          const diffDays = obtenerDiasMantenimiento(inst, hoy);
-          return diffDays !== null && diffDays <= 30;
-        })
-      : searchedInst.slice()
-  ).sort((a, b) => {
-    const dA = obtenerDiasMantenimiento(a, hoy);
-    const dB = obtenerDiasMantenimiento(b, hoy);
-    const alertA = dA !== null && dA <= 30;
-    const alertB = dB !== null && dB <= 30;
-    if (alertA && alertB) return dA - dB;
-    if (alertA) return -1;
-    if (alertB) return 1;
-    return 0;
+
+  const searchedMaintAlerts = searchedInst.filter((inst) => {
+    const diffDays = obtenerDiasMantenimiento(inst, hoy);
+    return diffDays !== null && diffDays <= 30;
   });
+  const searchedMonthlyInst = searchedInst.filter((inst) => esInstalacionMensual(inst));
+
+  const activeInstView = ["todas", "alertas", "mensualidades"].includes(portalState.adminInstView)
+    ? portalState.adminInstView
+    : "todas";
+
+  let filteredInst;
+  if (activeInstView === "alertas") {
+    filteredInst = searchedMaintAlerts.slice().sort((a, b) => {
+      const dA = obtenerDiasMantenimiento(a, hoy) ?? 9999;
+      const dB = obtenerDiasMantenimiento(b, hoy) ?? 9999;
+      return dA - dB;
+    });
+  } else if (activeInstView === "mensualidades") {
+    const payPriority = { vencida: 0, por_vencer: 1, al_dia: 2 };
+    filteredInst = searchedMonthlyInst.slice().sort((a, b) => {
+      const pA = calcularEstadoPago(a);
+      const pB = calcularEstadoPago(b);
+      const rankDiff = (payPriority[pA.code] ?? 3) - (payPriority[pB.code] ?? 3);
+      if (rankDiff !== 0) return rankDiff;
+      return pA.diaCobro - pB.diaCobro;
+    });
+  } else {
+    filteredInst = searchedInst.slice().sort((a, b) => {
+      const dA = obtenerDiasMantenimiento(a, hoy);
+      const dB = obtenerDiasMantenimiento(b, hoy);
+      const alertA = dA !== null && dA <= 30;
+      const alertB = dB !== null && dB <= 30;
+      if (alertA && alertB) return dA - dB;
+      if (alertA) return -1;
+      if (alertB) return 1;
+      return 0;
+    });
+  }
 
   const filteredTickets = tickets.filter((t) =>
     coincide(t.asunto, t.descripcion, t.cliente_nombre, t.cliente_telefono, t.estado)
@@ -1588,8 +2618,57 @@ function renderAdminDashboard(quotes, installations, tickets) {
   if (instCountEl) instCountEl.textContent = String(filteredInst.length);
   const iContainer = document.getElementById("admin-installations-list");
 
+  const instViewDefs = [
+    { key: "todas", label: "Todas", count: searchedInst.length },
+    { key: "alertas", label: "Alertas Mant.", count: searchedMaintAlerts.length },
+    { key: "mensualidades", label: "Mensualidades", count: searchedMonthlyInst.length },
+  ];
+  const instSegmentedHtml = `
+    <div class="admin-filter-pills admin-inst-segmented" role="group" aria-label="Filtrar instalaciones por vista">
+      ${instViewDefs
+        .map(
+          (v) => `
+        <button type="button" class="admin-filter-pill${activeInstView === v.key ? " is-active" : ""}" data-inst-view="${v.key}" aria-pressed="${activeInstView === v.key}">
+          <span>${v.label}</span>
+          <span class="admin-filter-count">${v.count}</span>
+        </button>`
+        )
+        .join("")}
+    </div>
+  `;
+
+  let billingBarHtml = "";
+  if (activeInstView === "mensualidades") {
+    let alDiaCount = 0;
+    let porVencerCount = 0;
+    let vencidasCount = 0;
+    let totalMensualUSD = 0;
+
+    filteredInst.forEach((inst) => {
+      const pay = calcularEstadoPago(inst);
+      if (pay.code === "vencida") vencidasCount += 1;
+      else if (pay.code === "por_vencer") porVencerCount += 1;
+      else alDiaCount += 1;
+      const m = Number(inst.monto_mensual);
+      if (Number.isFinite(m) && m > 0) totalMensualUSD += m;
+    });
+
+    billingBarHtml = `
+      <div class="admin-billing-bar" role="status" aria-label="Resumen de mensualidades">
+        <div class="admin-billing-stats">
+          <span class="admin-billing-pill is-al-dia">Al día: <strong>${alDiaCount}</strong></span>
+          <span class="admin-billing-pill is-por-vencer">Por vencer: <strong>${porVencerCount}</strong></span>
+          <span class="admin-billing-pill is-vencida">Vencidas: <strong>${vencidasCount}</strong></span>
+        </div>
+        <div class="admin-billing-total">
+          Mensualidad estimada: <strong>$${formatearMontoUSD(totalMensualUSD)} USD/mes</strong>
+        </div>
+      </div>
+    `;
+  }
+
   let maintBannerHtml = "";
-  if (totalMaintAlerts > 0) {
+  if (totalMaintAlerts > 0 && activeInstView !== "mensualidades") {
     const partes = [];
     if (overdueCount > 0) {
       partes.push(
@@ -1607,8 +2686,8 @@ function renderAdminDashboard(quotes, installations, tickets) {
           <span class="admin-maint-banner-title">Alertas de mantenimiento:</span>
           <div class="admin-maint-banner-stats">${partes.join("")}</div>
         </div>
-        <button type="button" class="admin-maint-toggle${portalState.adminMaintOnly ? " is-active" : ""}" data-toggle-maint-only aria-pressed="${portalState.adminMaintOnly}">
-          ${portalState.adminMaintOnly ? "Mostrar todas" : `Ver solo alertas (${totalMaintAlerts})`}
+        <button type="button" class="admin-maint-toggle${activeInstView === "alertas" ? " is-active" : ""}" data-toggle-maint-only aria-pressed="${activeInstView === "alertas"}">
+          ${activeInstView === "alertas" ? "Mostrar todas" : `Ver solo alertas (${totalMaintAlerts})`}
         </button>
       </div>
     `;
@@ -1617,11 +2696,14 @@ function renderAdminDashboard(quotes, installations, tickets) {
   if (!filteredInst.length) {
     const emptyInstMsg = query
       ? "Ninguna instalación coincide con tu búsqueda."
-      : portalState.adminMaintOnly
-        ? "No hay instalaciones con alertas de mantenimiento."
-        : "Aún no hay instalaciones registradas.";
-    iContainer.innerHTML = `${maintBannerHtml}<p class="portal-empty">${emptyInstMsg}</p>`;
+      : activeInstView === "alertas"
+        ? "No hay instalaciones con alertas de mantenimiento en los próximos 30 días."
+        : activeInstView === "mensualidades"
+          ? "Aún no hay instalaciones bajo Alquiler Mensual o Financiamiento."
+          : "Aún no hay instalaciones registradas.";
+    iContainer.innerHTML = `${instSegmentedHtml}${billingBarHtml}${maintBannerHtml}<p class="portal-empty">${emptyInstMsg}</p>`;
   } else {
+    const mesActualTxt = obtenerMesActualEs();
     const instCardsHtml = filteredInst
       .map((inst) => {
         const codigo = formatearCodigoServicio(inst.id);
@@ -1634,10 +2716,30 @@ function renderAdminDashboard(quotes, installations, tickets) {
             maintAlertHtml = `<span class="maint-badge maint-soon">Mant. en ${diffDays === 0 ? "hoy" : `${diffDays} días`}</span>`;
           }
         }
+
+        const esMensual = esInstalacionMensual(inst);
+        const payInfo = esMensual ? calcularEstadoPago(inst) : null;
+        const montoNum = Number(inst.monto_mensual);
+        const tieneMonto = Number.isFinite(montoNum) && montoNum > 0;
+        const payBadgeHtml = payInfo
+          ? `<span class="pay-badge pay-${escapeHtml(payInfo.code)}">${escapeHtml(payInfo.label)}</span>`
+          : "";
+        const billingChipHtml =
+          esMensual && tieneMonto
+            ? `<span class="billing-chip">$${escapeHtml(formatearMontoUSD(montoNum))}/mes · Día ${escapeHtml(payInfo.diaCobro)}</span>`
+            : "";
+
         const waMantHref = construirLinkWaAdmin(
           inst.cliente_telefono,
           `Hola ${inst.cliente_nombre}, te escribimos de Servicio Integral PV C.A. para recordarte el mantenimiento preventivo de tu sistema (${inst.equipos_resumen}) en ${inst.direccion_zona}. ¿Qué día te viene mejor para coordinar la visita?`
         );
+
+        const montoWaTexto = tieneMonto ? ` por $${formatearMontoUSD(montoNum)} USD` : "";
+        const waCuotaHref = construirLinkWaAdmin(
+          inst.cliente_telefono,
+          `Hola ${inst.cliente_nombre}, te saludamos de Servicio Integral PV C.A. Te escribimos amablemente para recordarte la cuota de ${inst.modalidad} correspondiente a ${mesActualTxt}${montoWaTexto} (día de cobro ${payInfo ? payInfo.diaCobro : 5}). Quedamos atentos para enviarte los datos de pago o confirmar tu comprobante. ¡Gracias por tu confianza!`
+        );
+
         return `
         <article class="portal-item-card admin-item-card">
           <div class="portal-item-top">
@@ -1646,17 +2748,21 @@ function renderAdminDashboard(quotes, installations, tickets) {
                 <span class="code-chip">${escapeHtml(codigo)}</span>
                 <strong>${escapeHtml(inst.cliente_nombre)}</strong>
                 ${maintAlertHtml}
+                ${payBadgeHtml}
+                ${billingChipHtml}
               </div>
               <p class="portal-item-meta">${escapeHtml(inst.modalidad)} · ${escapeHtml(inst.direccion_zona)} ${inst.cliente_telefono ? `· ${escapeHtml(inst.cliente_telefono)}` : ""}</p>
             </div>
-            <span class="status-pill status-${escapeHtml(inst.estado)}">${escapeHtml(inst.estado.replace("_", " "))}</span>
+            <span class="status-pill status-${escapeHtml(inst.estado)}">${escapeHtml(formatoEstadoTexto(inst.estado))}</span>
           </div>
           <p class="portal-item-detail"><strong>Equipos:</strong> ${escapeHtml(inst.equipos_resumen)}</p>
           ${inst.seriales ? `<p class="portal-item-detail"><strong>Seriales:</strong> ${escapeHtml(inst.seriales)}</p>` : ""}
+          ${inst.notas ? `<p class="portal-item-detail portal-item-notes"><strong>Notas:</strong> ${escapeHtml(inst.notas)}</p>` : ""}
           <div class="portal-item-dates">
             <span class="date-chip">Instalado: <strong>${formatoFecha(inst.fecha_instalacion)}</strong></span>
             <span class="date-chip">Garantía: <strong>${formatoFecha(inst.garantia_hasta)}</strong></span>
             <span class="date-chip">Próx. Mant.: <strong>${formatoFecha(inst.proximo_mantenimiento)}</strong></span>
+            ${esMensual && inst.ultimo_pago ? `<span class="date-chip date-chip-pay">Últ. pago: <strong>${formatoFecha(inst.ultimo_pago)}</strong></span>` : ""}
           </div>
           <div class="portal-item-actions">
             ${
@@ -1667,9 +2773,29 @@ function renderAdminDashboard(quotes, installations, tickets) {
                   </a>`
                 : ""
             }
+            <button type="button" class="btn btn-sm btn-pill btn-maint-done" data-maint-done-id="${escapeHtml(inst.id)}" title="Registrar mantenimiento completado hoy (+6 meses)">
+              ${CHECK_ICON_SVG}
+              <span>Mantenimiento hecho ✓</span>
+            </button>
+            ${
+              esMensual
+                ? `<button type="button" class="btn btn-sm btn-pill btn-pay-done${payInfo.paidThisMonth ? " is-paid" : ""}" data-pay-done-id="${escapeHtml(inst.id)}" title="Marcar cuota mensual como pagada hoy">
+                    ${CHECK_ICON_SVG}
+                    <span>Marcar pagado ✓</span>
+                  </button>
+                  <a href="${waCuotaHref}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-pill btn-wa-cuota" title="Enviar recordatorio de cuota por WhatsApp">
+                    ${WA_ICON_SVG}
+                    <span>Recordar cuota</span>
+                  </a>`
+                : ""
+            }
             <button type="button" class="btn btn-sm btn-pill btn-cert-pdf" data-cert-id="${escapeHtml(inst.id)}">
               ${PDF_ICON_SVG}
               <span>Certificado PDF</span>
+            </button>
+            <button type="button" class="btn btn-sm btn-pill btn-edit-inst" data-edit-inst-id="${escapeHtml(inst.id)}" title="Editar datos de la instalación">
+              ${EDIT_ICON_SVG}
+              <span>Editar</span>
             </button>
           </div>
         </article>
@@ -1677,7 +2803,7 @@ function renderAdminDashboard(quotes, installations, tickets) {
       })
       .join("");
 
-    iContainer.innerHTML = `${maintBannerHtml}${instCardsHtml}`;
+    iContainer.innerHTML = `${instSegmentedHtml}${billingBarHtml}${maintBannerHtml}${instCardsHtml}`;
 
     iContainer.querySelectorAll("[data-cert-id]").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -1685,12 +2811,40 @@ function renderAdminDashboard(quotes, installations, tickets) {
         if (target) generarCertificadoPDF(target, btn);
       });
     });
+
+    iContainer.querySelectorAll("[data-maint-done-id]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const target = installations.find((x) => String(x.id) === String(btn.dataset.maintDoneId));
+        if (target) marcarMantenimientoHecho(target, btn);
+      });
+    });
+
+    iContainer.querySelectorAll("[data-pay-done-id]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const target = installations.find((x) => String(x.id) === String(btn.dataset.payDoneId));
+        if (target) marcarPagoRealizado(target, btn);
+      });
+    });
+
+    iContainer.querySelectorAll("[data-edit-inst-id]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const target = installations.find((x) => String(x.id) === String(btn.dataset.editInstId));
+        if (target) abrirModalEditarInstalacion(target);
+      });
+    });
   }
+
+  iContainer.querySelectorAll("[data-inst-view]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      portalState.adminInstView = btn.dataset.instView || "todas";
+      renderAdminDashboard(quotes, installations, tickets);
+    });
+  });
 
   const maintToggleBtn = iContainer.querySelector("[data-toggle-maint-only]");
   if (maintToggleBtn) {
     maintToggleBtn.addEventListener("click", () => {
-      portalState.adminMaintOnly = !portalState.adminMaintOnly;
+      portalState.adminInstView = activeInstView === "alertas" ? "todas" : "alertas";
       renderAdminDashboard(quotes, installations, tickets);
     });
   }
@@ -2215,7 +3369,7 @@ function inicializarPortal() {
   document.getElementById("admin-inst-form").addEventListener("submit", async (e) => {
     e.preventDefault();
     const fb = document.getElementById("admin-inst-feedback");
-    const payload = {
+    const basePayload = {
       cliente_nombre: document.getElementById("inst-nombre").value.trim(),
       cliente_telefono: document.getElementById("inst-telefono").value.trim(),
       client_email: document.getElementById("inst-email").value.trim(),
@@ -2229,10 +3383,27 @@ function inicializarPortal() {
       estado: "activa",
     };
 
+    const montoRaw = parseFloat(document.getElementById("inst-monto")?.value);
+    const diaCobroRaw = parseInt(document.getElementById("inst-dia-cobro")?.value, 10);
+    const billingExtra = {};
+    if (Number.isFinite(montoRaw) && montoRaw > 0) {
+      billingExtra.monto_mensual = montoRaw;
+    }
+    if (Number.isFinite(diaCobroRaw) && diaCobroRaw >= 1 && diaCobroRaw <= 31) {
+      billingExtra.dia_cobro = diaCobroRaw;
+    }
+    const fullPayload = { ...basePayload, ...billingExtra };
+
     if (portalState.demoMode === "admin") {
       const nextDemoId =
         Math.max(200, ...portalState.demoInstallations.map((x) => Number(x.id) || 0)) + 1;
-      portalState.demoInstallations.unshift({ id: nextDemoId, ...payload });
+      portalState.demoInstallations.unshift({
+        id: nextDemoId,
+        notas: "",
+        ultimo_pago: null,
+        estado_pago: null,
+        ...fullPayload,
+      });
       renderAdminDashboard(portalState.demoQuotes, portalState.demoInstallations, portalState.demoTickets);
       e.target.reset();
       if (fechaInput) fechaInput.valueAsDate = new Date();
@@ -2242,8 +3413,24 @@ function inicializarPortal() {
 
     const sb = getSupabaseClient();
     if (!sb) return;
-    const { error } = await sb.from("instalaciones").insert(payload);
+    const { error } = await sb.from("instalaciones").insert(fullPayload);
     if (error) {
+      if (Object.keys(billingExtra).length > 0 && esErrorColumnaPagoFaltante(error)) {
+        const { error: baseErr } = await sb.from("instalaciones").insert(basePayload);
+        if (baseErr) {
+          mostrarAlerta(fb, `Error al guardar: ${baseErr.message}`, "error");
+          return;
+        }
+        e.target.reset();
+        if (fechaInput) fechaInput.valueAsDate = new Date();
+        mostrarAlerta(
+          fb,
+          "Instalación registrada. Nota: ejecuta la actualización SQL de mensualidades en Supabase para guardar monto mensual y día de cobro.",
+          "info"
+        );
+        await cargarDatosAdmin();
+        return;
+      }
       mostrarAlerta(fb, `Error al guardar: ${error.message}`, "error");
       return;
     }
@@ -2252,6 +3439,9 @@ function inicializarPortal() {
     mostrarAlerta(fb, "¡Instalación registrada correctamente!", "success");
     await cargarDatosAdmin();
   });
+
+  inicializarModalEditarInstalacion();
+  inicializarModalPdfBuilder();
 
   cargarSesionActual();
 }

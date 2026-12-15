@@ -27,9 +27,9 @@
       } catch (e) {}
     })();
   </script>
-  <link rel="stylesheet" href="css/styles.css?v=20261214k" />
+  <link rel="stylesheet" href="css/styles.css?v=20261214p" />
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script defer src="js/supabase-config.js?v=20261214k"></script>
+  <script defer src="js/supabase-config.js?v=20261214p"></script>
 </head>
 <body>
   <header class="site-header">
@@ -134,8 +134,212 @@
       </div>
     </section>
 
-    <!-- Agendar Inspección Técnica + Zonas de Cobertura -->
-    <section id="inspeccion" class="section section-subtle">
+    <!-- Mapa Interactivo de Cobertura en Caracas -->
+    <section id="mapa-caracas" class="section section-subtle caracas-map-section">
+      <div class="container">
+        <div class="section-header caracas-map-header">
+          <span class="section-eyebrow">Cobertura en Gran Caracas</span>
+          <h2 class="section-title">Mapa interactivo de cobertura técnica</h2>
+          <p class="section-desc">
+            Selecciona tu municipio en el mapa para consultar urbanizaciones atendidas, tiempos de visita y agendar tu inspección técnica en un clic.
+          </p>
+        </div>
+
+        <div class="caracas-zone-chips" role="tablist" aria-label="Municipios de cobertura en Caracas">
+          <button type="button" class="caracas-zone-chip is-active" role="tab" aria-selected="true" data-map-zone-chip="chacao">Chacao</button>
+          <button type="button" class="caracas-zone-chip" role="tab" aria-selected="false" data-map-zone-chip="baruta">Baruta</button>
+          <button type="button" class="caracas-zone-chip" role="tab" aria-selected="false" data-map-zone-chip="hatillo">El Hatillo</button>
+          <button type="button" class="caracas-zone-chip" role="tab" aria-selected="false" data-map-zone-chip="sucre">Sucre</button>
+          <button type="button" class="caracas-zone-chip" role="tab" aria-selected="false" data-map-zone-chip="libertador">Libertador</button>
+        </div>
+
+        <div class="caracas-map-shell">
+          <div class="caracas-map-stage">
+            <div class="caracas-map-topbar">
+              <span class="caracas-map-kicker">
+                <span class="caracas-live-dot" aria-hidden="true"></span>
+                Valle de Caracas · Equipo propio
+              </span>
+              <span class="caracas-compass" aria-hidden="true">N ↑ El Ávila</span>
+            </div>
+
+            <svg
+              class="caracas-svg"
+              viewBox="0 0 640 390"
+              role="group"
+              aria-label="Mapa estilizado de cobertura en Caracas con 5 municipios seleccionables"
+            >
+              <!-- Cuadrícula cartográfica sutil -->
+              <g class="map-grid" aria-hidden="true">
+                <line x1="0" y1="110" x2="640" y2="110" />
+                <line x1="0" y1="185" x2="640" y2="185" />
+                <line x1="0" y1="260" x2="640" y2="260" />
+                <line x1="0" y1="335" x2="640" y2="335" />
+                <line x1="128" y1="90" x2="128" y2="380" />
+                <line x1="256" y1="90" x2="256" y2="380" />
+                <line x1="384" y1="90" x2="384" y2="380" />
+                <line x1="512" y1="90" x2="512" y2="380" />
+              </g>
+
+              <!-- Cordón del Cerro El Ávila / Waraira Repano (Norte) -->
+              <g class="map-avila" aria-hidden="true">
+                <path class="map-avila-back" d="M 0 98 L 54 62 L 122 78 L 214 38 L 296 66 L 376 28 L 468 58 L 552 36 L 640 76 L 640 108 L 0 108 Z" />
+                <path class="map-avila-front" d="M 0 106 L 78 78 L 166 90 L 258 58 L 348 80 L 434 52 L 530 78 L 606 62 L 640 86 L 640 112 L 0 112 Z" />
+                <path class="map-avila-ridge" d="M 12 94 L 54 62 L 122 78 L 214 38 L 296 66 L 376 28 L 468 58 L 552 36 L 632 72" />
+                <text x="320" y="22" text-anchor="middle" class="map-avila-label">CERRO EL ÁVILA · WARAIRA REPANO</text>
+              </g>
+
+              <!-- Polígonos interactivos de los 5 municipios -->
+              <g
+                class="map-zone"
+                data-map-zone="libertador"
+                role="button"
+                tabindex="0"
+                aria-pressed="false"
+                aria-label="Municipio Libertador: La Florida, Bello Monte, Sabana Grande, El Paraíso, Montalbán"
+              >
+                <path class="map-zone-shape" d="M 38 122 L 236 118 L 242 204 L 214 278 L 138 292 L 54 276 L 30 202 Z" />
+              </g>
+
+              <g
+                class="map-zone is-active"
+                data-map-zone="chacao"
+                role="button"
+                tabindex="0"
+                aria-pressed="true"
+                aria-label="Municipio Chacao: Altamira, Los Palos Grandes, La Castellana, El Rosal, Bello Campo"
+              >
+                <path class="map-zone-shape" d="M 244 118 L 378 114 L 382 204 L 248 206 Z" />
+              </g>
+
+              <g
+                class="map-zone"
+                data-map-zone="sucre"
+                role="button"
+                tabindex="0"
+                aria-pressed="false"
+                aria-label="Municipio Sucre: Los Dos Caminos, El Marqués, Sebucán, Horizonte, Boleíta"
+              >
+                <path class="map-zone-shape" d="M 386 114 L 584 118 L 610 184 L 594 240 L 424 234 L 388 204 Z" />
+              </g>
+
+              <g
+                class="map-zone"
+                data-map-zone="baruta"
+                role="button"
+                tabindex="0"
+                aria-pressed="false"
+                aria-label="Municipio Baruta: Las Mercedes, El Cafetal, Santa Paula, Cumbres de Curumo, Manzanares"
+              >
+                <path class="map-zone-shape" d="M 248 212 L 382 210 L 416 240 L 402 344 L 284 352 L 222 292 Z" />
+              </g>
+
+              <g
+                class="map-zone"
+                data-map-zone="hatillo"
+                role="button"
+                tabindex="0"
+                aria-pressed="false"
+                aria-label="Municipio El Hatillo: La Lagunita, Los Naranjos, Alto Hatillo, El Cigarral"
+              >
+                <path class="map-zone-shape" d="M 424 240 L 590 246 L 606 318 L 540 358 L 410 346 Z" />
+              </g>
+
+              <!-- Contorno del Valle / Río Guaire -->
+              <path
+                class="map-river"
+                d="M 20 228 C 115 218, 200 202, 314 208 C 425 214, 520 232, 622 254"
+                aria-hidden="true"
+              />
+
+              <!-- Pines radar interactivos -->
+              <g class="map-pin" data-map-pin="libertador" aria-hidden="true">
+                <circle class="map-pin-pulse" cx="138" cy="200" r="14" />
+                <circle class="map-pin-ring" cx="138" cy="200" r="9" />
+                <circle class="map-pin-core" cx="138" cy="200" r="4.5" />
+                <text x="138" y="226" text-anchor="middle" class="map-pin-label">Libertador</text>
+              </g>
+
+              <g class="map-pin is-active" data-map-pin="chacao" aria-hidden="true">
+                <circle class="map-pin-pulse" cx="314" cy="158" r="14" />
+                <circle class="map-pin-ring" cx="314" cy="158" r="9" />
+                <circle class="map-pin-core" cx="314" cy="158" r="4.5" />
+                <text x="314" y="184" text-anchor="middle" class="map-pin-label">Chacao</text>
+              </g>
+
+              <g class="map-pin" data-map-pin="sucre" aria-hidden="true">
+                <circle class="map-pin-pulse" cx="496" cy="172" r="14" />
+                <circle class="map-pin-ring" cx="496" cy="172" r="9" />
+                <circle class="map-pin-core" cx="496" cy="172" r="4.5" />
+                <text x="496" y="198" text-anchor="middle" class="map-pin-label">Sucre</text>
+              </g>
+
+              <g class="map-pin" data-map-pin="baruta" aria-hidden="true">
+                <circle class="map-pin-pulse" cx="322" cy="276" r="14" />
+                <circle class="map-pin-ring" cx="322" cy="276" r="9" />
+                <circle class="map-pin-core" cx="322" cy="276" r="4.5" />
+                <text x="322" y="302" text-anchor="middle" class="map-pin-label">Baruta</text>
+              </g>
+
+              <g class="map-pin" data-map-pin="hatillo" aria-hidden="true">
+                <circle class="map-pin-pulse" cx="510" cy="296" r="14" />
+                <circle class="map-pin-ring" cx="510" cy="296" r="9" />
+                <circle class="map-pin-core" cx="510" cy="296" r="4.5" />
+                <text x="510" y="322" text-anchor="middle" class="map-pin-label">El Hatillo</text>
+              </g>
+            </svg>
+
+            <p class="caracas-map-footnote">
+              También atendemos por agenda programada en <strong>Altos Mirandinos</strong>, <strong>Guarenas-Guatire</strong> y <strong>La Guaira</strong>.
+            </p>
+          </div>
+
+          <aside class="caracas-zone-card" aria-live="polite">
+            <div class="caracas-zone-card-top">
+              <span id="map-zone-badge" class="caracas-status-badge">
+                <span class="caracas-live-dot" aria-hidden="true"></span>
+                Cobertura activa
+              </span>
+              <span id="map-zone-eta" class="caracas-eta-pill">Visita en 24h</span>
+            </div>
+
+            <h3 id="map-zone-title" class="caracas-zone-title">Municipio Chacao</h3>
+            <p id="map-zone-summary" class="caracas-zone-summary">
+              Alta cobertura en condominios, torres corporativas y oficinas con respuesta técnica rápida en sitio.
+            </p>
+
+            <div class="caracas-areas-block">
+              <span class="caracas-meta-label">Urbanizaciones frecuentes</span>
+              <div id="map-zone-areas" class="caracas-areas-list">
+                <span class="caracas-area-pill">Altamira</span>
+                <span class="caracas-area-pill">Los Palos Grandes</span>
+                <span class="caracas-area-pill">La Castellana</span>
+                <span class="caracas-area-pill">El Rosal</span>
+                <span class="caracas-area-pill">Bello Campo</span>
+              </div>
+            </div>
+
+            <div class="caracas-zone-meta">
+              <div class="caracas-meta-item">
+                <span class="caracas-meta-label">Tiempo de respuesta</span>
+                <strong id="map-zone-time">Visita técnica en 24h</strong>
+              </div>
+              <div class="caracas-meta-item">
+                <span class="caracas-meta-label">Servicios más solicitados</span>
+                <strong id="map-zone-services">Condominios, oficinas, CCTV IP y control de acceso</strong>
+              </div>
+            </div>
+
+            <button id="btn-map-inspect" type="button" class="btn btn-pill btn-hero-apple btn-full">
+              Solicitar inspección en Municipio Chacao
+            </button>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <!-- Agendar Inspección Técnica -->
+    <section id="inspeccion" class="section">
       <div class="container inspection-grid">
         <div>
           <span class="section-eyebrow">Visita técnica en Caracas</span>
@@ -144,19 +348,20 @@
             Déjanos tus datos básicos y coordinamos la visita de nuestro equipo técnico. Tu solicitud queda registrada en nuestro sistema y abre WhatsApp con el mensaje listo.
           </p>
 
-          <div class="zones-box">
-            <span class="brands-label" style="display: block; margin-bottom: 10px;">Zonas de cobertura activa:</span>
-            <div class="zones-chips">
-              <span class="brand-chip">Chacao</span>
-              <span class="brand-chip">Baruta</span>
-              <span class="brand-chip">El Hatillo</span>
-              <span class="brand-chip">Sucre</span>
-              <span class="brand-chip">Libertador</span>
-              <span class="brand-chip">Altos Mirandinos</span>
-              <span class="brand-chip">Guarenas-Guatire</span>
-              <span class="brand-chip">La Guaira</span>
-            </div>
-          </div>
+          <ul class="about-points inspection-highlights">
+            <li>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+              <span><strong>Levantamiento preciso en sitio:</strong> definimos ángulos críticos, cableado oculto y respaldo eléctrico UPS.</span>
+            </li>
+            <li>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+              <span><strong>Modalidad a tu medida:</strong> evaluamos opciones en Alquiler Mensual, Financiamiento o Suministro e Instalación.</span>
+            </li>
+            <li>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+              <span><strong>Presupuesto formal sin compromiso:</strong> te entregamos la propuesta clara por WhatsApp o en PDF.</span>
+            </li>
+          </ul>
         </div>
 
         <form id="inspection-form" class="quoter-form-card">
@@ -217,6 +422,6 @@
     </div>
   </footer>
 
-  <script src="js/app.js?v=20261214k"></script>
+  <script src="js/app.js?v=20261214p"></script>
 </body>
 </html>

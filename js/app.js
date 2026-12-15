@@ -955,6 +955,8 @@ function inicializarAnimaciones() {
     ".package-card",
     ".gallery-item",
     ".before-after-banner",
+    ".visual-lab-card",
+    ".caracas-map-shell",
     ".ups-form-card",
     ".ups-result-card",
     ".testimonial-card",
@@ -1496,6 +1498,236 @@ function inicializarCalculadoraUPS() {
   actualizarCalculadoraUPS();
 }
 
+function inicializarLaboratorioVisual() {
+  const section = document.getElementById("laboratorio-visual");
+  if (!section) return;
+
+  const tabs = Array.from(section.querySelectorAll("[data-lab-tab]"));
+  const panels = Array.from(section.querySelectorAll("[data-lab-panel]"));
+  if (!tabs.length || !panels.length) return;
+
+  const sincronizarSlidersActivos = (panel) => {
+    if (!panel) return;
+    panel.querySelectorAll(".ba-slider").forEach((slider) => {
+      const range = slider.querySelector(".ba-range");
+      if (!range) return;
+      const clamped = Math.max(0, Math.min(100, Number(range.value) || 50));
+      slider.style.setProperty("--ba-pos", `${clamped}%`);
+    });
+  };
+
+  const activarTab = (key, moverFoco = false) => {
+    tabs.forEach((tab) => {
+      const activo = tab.dataset.labTab === key;
+      tab.classList.toggle("is-active", activo);
+      tab.setAttribute("aria-selected", String(activo));
+      tab.tabIndex = activo ? 0 : -1;
+      if (activo && moverFoco) {
+        tab.focus();
+      }
+    });
+
+    panels.forEach((panel) => {
+      const activo = panel.dataset.labPanel === key;
+      panel.hidden = !activo;
+      panel.classList.toggle("is-active", activo);
+      if (activo) {
+        requestAnimationFrame(() => sincronizarSlidersActivos(panel));
+      }
+    });
+  };
+
+  tabs.forEach((tab, idx) => {
+    tab.addEventListener("click", () => {
+      activarTab(tab.dataset.labTab);
+    });
+
+    tab.addEventListener("keydown", (e) => {
+      if (e.key !== "ArrowRight" && e.key !== "ArrowLeft" && e.key !== "Home" && e.key !== "End") {
+        return;
+      }
+      e.preventDefault();
+      let nextIdx = idx;
+      if (e.key === "ArrowRight") nextIdx = (idx + 1) % tabs.length;
+      if (e.key === "ArrowLeft") nextIdx = (idx - 1 + tabs.length) % tabs.length;
+      if (e.key === "Home") nextIdx = 0;
+      if (e.key === "End") nextIdx = tabs.length - 1;
+      activarTab(tabs[nextIdx].dataset.labTab, true);
+    });
+  });
+
+  // Soportar enlaces directos por hash (#comparador-nocturno / #comparador-rack)
+  const hash = (window.location.hash || "").toLowerCase();
+  if (hash === "#comparador-rack") {
+    activarTab("rack");
+  } else {
+    activarTab("nocturno");
+  }
+}
+
+function inicializarMapaCaracas() {
+  const section = document.getElementById("mapa-caracas");
+  if (!section) return;
+
+  const ZONAS_CARACAS = {
+    chacao: {
+      nombre: "Municipio Chacao",
+      eta: "Visita en 24h",
+      tiempo: "Visita técnica en 24h",
+      resumen:
+        "Alta cobertura en condominios, torres corporativas y oficinas con respuesta técnica rápida en sitio.",
+      areas: ["Altamira", "Los Palos Grandes", "La Castellana", "El Rosal", "Bello Campo"],
+      servicios: "Condominios, oficinas, CCTV IP y control de acceso",
+    },
+    baruta: {
+      nombre: "Municipio Baruta",
+      eta: "Visita en 24h",
+      tiempo: "Visita técnica en 24h",
+      resumen:
+        "Cobertura diaria en urbanizaciones residenciales, locales comerciales y perímetros de alto tránsito.",
+      areas: ["Las Mercedes", "El Cafetal", "Santa Paula", "Cumbres de Curumo", "Manzanares"],
+      servicios: "Residencias, comercios, cámaras Full Color y cercos eléctricos",
+    },
+    hatillo: {
+      nombre: "Municipio El Hatillo",
+      eta: "Visita 24–48h",
+      tiempo: "Visita programada 24–48h",
+      resumen:
+        "Atención especializada para quintas, conjuntos cerrados y soluciones perimetrales con respaldo eléctrico.",
+      areas: ["La Lagunita", "Los Naranjos", "Alto Hatillo", "El Cigarral"],
+      servicios: "Quintas, cámaras perimetrales, cercos y respaldo UPS",
+    },
+    sucre: {
+      nombre: "Municipio Sucre",
+      eta: "Visita en 24h",
+      tiempo: "Visita técnica en 24h",
+      resumen:
+        "Despliegue técnico para galpones industriales, locales comerciales, edificios y estacionamientos.",
+      areas: ["Los Dos Caminos", "El Marqués", "Sebucán", "Horizonte", "Boleíta"],
+      servicios: "Galpones industriales, locales, edificios y enlaces punto a punto",
+    },
+    libertador: {
+      nombre: "Municipio Libertador",
+      eta: "Visita 24–48h",
+      tiempo: "Visita técnica 24–48h",
+      resumen:
+        "Soporte técnico directo para comercios, consultorios médicos, oficinas y salas de monitoreo.",
+      areas: ["La Florida", "Bello Monte", "Sabana Grande", "El Paraíso", "Montalbán"],
+      servicios: "Comercios, consultorios, centros de monitoreo y alquiler mensual",
+    },
+  };
+
+  const zoneNodes = Array.from(section.querySelectorAll("[data-map-zone]"));
+  const pinNodes = Array.from(section.querySelectorAll("[data-map-pin]"));
+  const chipBtns = Array.from(section.querySelectorAll("[data-map-zone-chip]"));
+
+  const etaEl = document.getElementById("map-zone-eta");
+  const titleEl = document.getElementById("map-zone-title");
+  const summaryEl = document.getElementById("map-zone-summary");
+  const areasEl = document.getElementById("map-zone-areas");
+  const timeEl = document.getElementById("map-zone-time");
+  const servicesEl = document.getElementById("map-zone-services");
+  const inspectBtn = document.getElementById("btn-map-inspect");
+  const detailCard = section.querySelector(".caracas-zone-card");
+
+  let zonaActiva = "chacao";
+
+  const seleccionarZona = (key, animar = true) => {
+    const data = ZONAS_CARACAS[key];
+    if (!data) return;
+    zonaActiva = key;
+
+    zoneNodes.forEach((node) => {
+      const activo = node.dataset.mapZone === key;
+      node.classList.toggle("is-active", activo);
+      node.setAttribute("aria-pressed", String(activo));
+    });
+
+    pinNodes.forEach((pin) => {
+      pin.classList.toggle("is-active", pin.dataset.mapPin === key);
+    });
+
+    chipBtns.forEach((chip) => {
+      const activo = chip.dataset.mapZoneChip === key;
+      chip.classList.toggle("is-active", activo);
+      chip.setAttribute("aria-selected", String(activo));
+    });
+
+    if (etaEl) etaEl.textContent = data.eta;
+    if (titleEl) titleEl.textContent = data.nombre;
+    if (summaryEl) summaryEl.textContent = data.resumen;
+    if (timeEl) timeEl.textContent = data.tiempo;
+    if (servicesEl) servicesEl.textContent = data.servicios;
+
+    if (areasEl) {
+      areasEl.innerHTML = "";
+      data.areas.forEach((area) => {
+        const pill = document.createElement("span");
+        pill.className = "caracas-area-pill";
+        pill.textContent = area;
+        areasEl.appendChild(pill);
+      });
+    }
+
+    if (inspectBtn) {
+      inspectBtn.textContent = `Solicitar inspección en ${data.nombre}`;
+    }
+
+    if (animar && detailCard) {
+      detailCard.classList.remove("is-updating");
+      void detailCard.offsetWidth;
+      detailCard.classList.add("is-updating");
+    }
+  };
+
+  zoneNodes.forEach((node) => {
+    const key = node.dataset.mapZone;
+    node.addEventListener("click", () => seleccionarZona(key));
+    node.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        seleccionarZona(key);
+      }
+    });
+  });
+
+  chipBtns.forEach((chip) => {
+    chip.addEventListener("click", () => {
+      seleccionarZona(chip.dataset.mapZoneChip);
+    });
+  });
+
+  if (inspectBtn) {
+    inspectBtn.addEventListener("click", () => {
+      const data = ZONAS_CARACAS[zonaActiva] || ZONAS_CARACAS.chacao;
+      const zonaInput = document.getElementById("insp-zona");
+      const nombreInput = document.getElementById("insp-nombre");
+      const targetSection = document.getElementById("inspeccion");
+
+      if (zonaInput) {
+        zonaInput.value = data.nombre;
+        zonaInput.dispatchEvent(new Event("input", { bubbles: true }));
+        zonaInput.classList.remove("is-autofilled");
+        void zonaInput.offsetWidth;
+        zonaInput.classList.add("is-autofilled");
+        setTimeout(() => zonaInput.classList.remove("is-autofilled"), 1800);
+      }
+
+      if (targetSection) {
+        targetSection.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+
+      if (nombreInput && !nombreInput.value.trim()) {
+        setTimeout(() => {
+          nombreInput.focus({ preventScroll: true });
+        }, 450);
+      }
+    });
+  }
+
+  seleccionarZona("chacao", false);
+}
+
 document.addEventListener("DOMContentLoaded", () => {
   inicializarTema();
   inicializarCookiesYAnalitica();
@@ -1506,6 +1738,8 @@ document.addEventListener("DOMContentLoaded", () => {
   inicializarCalculadoraUPS();
   inicializarGaleria();
   inicializarAntesDespues();
+  inicializarLaboratorioVisual();
+  inicializarMapaCaracas();
   inicializarFormularioInspeccion();
   inicializarAnimaciones();
 });
