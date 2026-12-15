@@ -10,6 +10,7 @@ const portalState = {
   logoDataUrl: null,
   clientInstallations: [],
   adminFiltered: { quotes: [], installations: [], tickets: [] },
+  adminClosings: [],
   adminQuoteFilter: "todas", // "todas" | "pendiente" | "contactado" | "cerrado" | "descartado"
   adminMaintOnly: false,
   demoQuotes: [
@@ -28,6 +29,7 @@ const portalState = {
       rango_min: 270,
       rango_max: 320,
       estado: "pendiente",
+      archivada: false,
       created_at: new Date().toISOString(),
     },
     {
@@ -45,7 +47,61 @@ const portalState = {
       rango_min: 430,
       rango_max: 515,
       estado: "contactado",
+      archivada: false,
       created_at: new Date(Date.now() - 86400000 * 2).toISOString(),
+    },
+  ],
+  demoClosings: [
+    {
+      id: 901,
+      fecha_cierre: new Date(Date.now() - 86400000).toLocaleDateString("en-CA", { timeZone: "America/Caracas" }),
+      hora_cierre: "20:00 VET",
+      tipo: "automatico",
+      total_cotizaciones: 2,
+      total_pendientes: 1,
+      total_seguimiento: 0,
+      total_aceptadas: 1,
+      total_descartadas: 0,
+      monto_min_total: 690,
+      monto_max_total: 860,
+      enviado_correo: true,
+      detalle: [
+        {
+          id: 98,
+          cliente_nombre: "Farmacia Altamira",
+          cliente_telefono: "0414-555-4410",
+          modalidad: "Alquiler Mensual",
+          inmueble: "Local Comercial / Oficina",
+          camaras: 8,
+          tecnologia: "Full Color",
+          grabador: "DVR 8CH",
+          disco_tb: 2,
+          extras: "UPS 1000VA",
+          zona: "Altamira, Caracas",
+          rango_min: 240,
+          rango_max: 300,
+          estado: "cerrado",
+          created_at: new Date(Date.now() - 86400000).toISOString(),
+        },
+        {
+          id: 99,
+          cliente_nombre: "Res. Los Palos Grandes",
+          cliente_telefono: "0424-555-7722",
+          modalidad: "Suministro e Instalación",
+          inmueble: "Condominio / Edificio",
+          camaras: 12,
+          tecnologia: "IP 4MP",
+          grabador: "NVR 16CH",
+          disco_tb: 4,
+          extras: "Cerco Eléctrico",
+          zona: "Los Palos Grandes, Caracas",
+          rango_min: 450,
+          rango_max: 560,
+          estado: "pendiente",
+          created_at: new Date(Date.now() - 86400000).toISOString(),
+        },
+      ],
+      created_at: new Date(Date.now() - 86400000).toISOString(),
     },
   ],
   demoInstallations: [
@@ -1144,10 +1200,274 @@ function cambiarPestanaAdmin(tab) {
   document.querySelectorAll("[data-admin-tab]").forEach((b) => {
     b.classList.toggle("is-active", b.dataset.adminTab === tab);
   });
-  ["cotizaciones", "instalaciones", "soporte"].forEach((panel) => {
+  ["cotizaciones", "instalaciones", "soporte", "cierres"].forEach((panel) => {
     const el = document.getElementById(`admin-panel-${panel}`);
     if (el) el.classList.toggle("is-hidden", panel !== tab);
   });
+}
+
+function exportarListaCotizacionesExcel(lista, filename, sheetName = "Cotizaciones") {
+  const headers = [
+    "ID",
+    "Fecha",
+    "Cliente",
+    "Teléfono",
+    "Zona",
+    "Modalidad",
+    "Inmueble",
+    "Cámaras",
+    "Tecnología",
+    "Grabador",
+    "Disco (TB)",
+    "Extras",
+    "Rango Mín (USD)",
+    "Rango Máx (USD)",
+    "Estado",
+  ];
+  const rows = (lista || []).map((q) => [
+    q.id ?? "",
+    formatoFecha(q.created_at),
+    q.cliente_nombre || "Visitante web",
+    q.cliente_telefono || "",
+    q.zona || "",
+    q.modalidad || "",
+    q.inmueble || "",
+    q.camaras ?? "",
+    q.tecnologia || "",
+    q.grabador || "",
+    q.disco_tb ?? "",
+    q.extras || "",
+    q.rango_min ?? "",
+    q.rango_max ?? "",
+    formatoEstadoTexto(q.estado),
+  ]);
+  const sections = [
+    { title: "Datos del Cliente", start: 0, end: 4, bannerBg: "1E3A8A", subBg: "DBEAFE", subFg: "1E3A8A" },
+    { title: "Sistema Cotizado", start: 5, end: 11, bannerBg: "2563EB", subBg: "E0F2FE", subFg: "0369A1" },
+    { title: "Estimado y Estado", start: 12, end: 14, bannerBg: "0F766E", subBg: "CCFBF1", subFg: "115E59" },
+  ];
+  exportarExcel(filename, headers, rows, sheetName, sections);
+}
+
+function resumirCotizacionesDia(lista) {
+  const arr = Array.isArray(lista) ? lista : [];
+  return {
+    total_cotizaciones: arr.length,
+    total_pendientes: arr.filter((q) => q.estado === "pendiente").length,
+    total_seguimiento: arr.filter((q) => q.estado === "contactado").length,
+    total_aceptadas: arr.filter((q) => q.estado === "cerrado").length,
+    total_descartadas: arr.filter((q) => q.estado === "descartado").length,
+    monto_min_total: arr.reduce((acc, q) => acc + (Number(q.rango_min) || 0), 0),
+    monto_max_total: arr.reduce((acc, q) => acc + (Number(q.rango_max) || 0), 0),
+  };
+}
+
+function construirMensajeWaCierre(fechaTexto, horaTexto, resumen, lista) {
+  const lineas = [
+    `*CIERRE DIARIO — SERVICIO INTEGRAL PV C.A.*`,
+    `Fecha: ${fechaTexto} (${horaTexto})`,
+    ``,
+    `Resumen del día:`,
+    `• Total cotizaciones: ${Number(resumen.total_cotizaciones || 0)}`,
+    `• Aceptadas: ${Number(resumen.total_aceptadas || 0)}`,
+    `• En seguimiento: ${Number(resumen.total_seguimiento || 0)}`,
+    `• Pendientes: ${Number(resumen.total_pendientes || 0)}`,
+    `• Estimado total: $${Number(resumen.monto_min_total || 0).toLocaleString("en-US")} – $${Number(resumen.monto_max_total || 0).toLocaleString("en-US")} USD`,
+  ];
+  const items = Array.isArray(lista) ? lista : [];
+  if (items.length) {
+    lineas.push(``, `*Detalle de cotizaciones:*`);
+    items.slice(0, 15).forEach((q, idx) => {
+      lineas.push(
+        `${idx + 1}. ${q.cliente_nombre || "Visitante web"} (${q.zona || "Caracas"}) — ${q.camaras || ""} cám. ${q.modalidad || ""} · $${q.rango_min}–$${q.rango_max} USD [${formatoEstadoTexto(q.estado)}]`
+      );
+    });
+    if (items.length > 15) {
+      lineas.push(`... y ${items.length - 15} cotizaciones más en el Excel del cierre.`);
+    }
+  }
+  return lineas.join("\n");
+}
+
+let closeModalCleanup = null;
+
+function abrirModalCierreDiario(listaActiva) {
+  const modal = document.getElementById("admin-close-modal");
+  const summaryEl = document.getElementById("admin-close-summary");
+  const errEl = document.getElementById("admin-close-error");
+  const chkWa = document.getElementById("close-opt-wa");
+  const chkExcel = document.getElementById("close-opt-excel");
+  const btnCancel = document.getElementById("btn-close-cancel");
+  const btnConfirm = document.getElementById("btn-close-confirm");
+  if (!modal || !summaryEl || !btnCancel || !btnConfirm) return;
+
+  if (typeof closeModalCleanup === "function") {
+    closeModalCleanup();
+  }
+
+  const resumen = resumirCotizacionesDia(listaActiva);
+  summaryEl.innerHTML = `
+    <div class="admin-close-stat"><span>Total hoy</span><strong>${resumen.total_cotizaciones}</strong></div>
+    <div class="admin-close-stat"><span>Aceptadas</span><strong>${resumen.total_aceptadas}</strong></div>
+    <div class="admin-close-stat"><span>Pendientes</span><strong>${resumen.total_pendientes}</strong></div>
+    <div class="admin-close-stat"><span>Estimado USD</span><strong>$${resumen.monto_min_total.toLocaleString("en-US")}–$${resumen.monto_max_total.toLocaleString("en-US")}</strong></div>
+  `;
+
+  if (errEl) {
+    errEl.textContent = "";
+    errEl.classList.add("is-hidden");
+  }
+
+  let busy = false;
+  btnCancel.disabled = false;
+  btnConfirm.disabled = false;
+  btnConfirm.textContent = "Aceptar cierre";
+
+  const cerrar = () => {
+    if (busy) return;
+    modal.classList.add("is-hidden");
+    document.body.style.overflow = "";
+    if (typeof closeModalCleanup === "function") {
+      closeModalCleanup();
+      closeModalCleanup = null;
+    }
+  };
+
+  const handleBackdrop = (e) => {
+    if (e.target === modal) cerrar();
+  };
+  const handleKeyDown = (e) => {
+    if (e.key === "Escape") cerrar();
+  };
+
+  const handleConfirm = async () => {
+    if (busy) return;
+    busy = true;
+    btnCancel.disabled = true;
+    btnConfirm.disabled = true;
+    btnConfirm.textContent = "Cerrando día...";
+    if (errEl) errEl.classList.add("is-hidden");
+
+    try {
+      await ejecutarCierreManual(listaActiva, {
+        enviarWa: Boolean(chkWa?.checked),
+        bajarExcel: Boolean(chkExcel?.checked),
+      });
+      busy = false;
+      cerrar();
+    } catch (err) {
+      busy = false;
+      btnCancel.disabled = false;
+      btnConfirm.disabled = false;
+      btnConfirm.textContent = "Aceptar cierre";
+      if (errEl) {
+        errEl.textContent = err?.message || "No se pudo completar el cierre. Verifica haber ejecutado el SQL de Cierres en Supabase.";
+        errEl.classList.remove("is-hidden");
+      }
+    }
+  };
+
+  btnCancel.addEventListener("click", cerrar);
+  btnConfirm.addEventListener("click", handleConfirm);
+  modal.addEventListener("click", handleBackdrop);
+  document.addEventListener("keydown", handleKeyDown);
+
+  closeModalCleanup = () => {
+    btnCancel.removeEventListener("click", cerrar);
+    btnConfirm.removeEventListener("click", handleConfirm);
+    modal.removeEventListener("click", handleBackdrop);
+    document.removeEventListener("keydown", handleKeyDown);
+  };
+
+  modal.classList.remove("is-hidden");
+  document.body.style.overflow = "hidden";
+  btnConfirm.focus();
+}
+
+async function ejecutarCierreManual(listaActiva, { enviarWa = true, bajarExcel = true } = {}) {
+  const arr = Array.isArray(listaActiva) ? listaActiva : [];
+  if (!arr.length) return;
+
+  const ahora = new Date();
+  const fechaIso = ahora.toLocaleDateString("en-CA", { timeZone: "America/Caracas" });
+  const horaVet = `${ahora.toLocaleTimeString("es-VE", {
+    timeZone: "America/Caracas",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  })} VET`;
+  const resumen = resumirCotizacionesDia(arr);
+
+  if (bajarExcel) {
+    exportarListaCotizacionesExcel(arr, `cierre-sipv-${fechaIso}.xlsx`, `Cierre ${fechaIso}`);
+  }
+
+  if (portalState.demoMode === "admin") {
+    const newId = Date.now();
+    const nuevoCierre = {
+      id: newId,
+      fecha_cierre: fechaIso,
+      hora_cierre: horaVet,
+      tipo: "manual",
+      ...resumen,
+      detalle: arr.map((q) => ({ ...q })),
+      enviado_correo: false,
+      created_at: ahora.toISOString(),
+    };
+    const idSet = new Set(arr.map((q) => q.id));
+    portalState.demoQuotes = portalState.demoQuotes.map((q) =>
+      idSet.has(q.id) ? { ...q, archivada: true, cierre_id: newId } : q
+    );
+    portalState.demoClosings = [nuevoCierre, ...(portalState.demoClosings || [])];
+    renderAdminDashboard(
+      portalState.demoQuotes,
+      portalState.demoInstallations,
+      portalState.demoTickets,
+      portalState.demoClosings
+    );
+  } else {
+    const sb = getSupabaseClient();
+    if (!sb) throw new Error("No hay conexión activa con Supabase.");
+
+    const { data: cierreData, error: cierreErr } = await sb
+      .from("cierres_diarios")
+      .insert({
+        fecha_cierre: fechaIso,
+        hora_cierre: horaVet,
+        tipo: "manual",
+        ...resumen,
+        detalle: arr,
+        enviado_correo: false,
+      })
+      .select()
+      .single();
+
+    if (cierreErr) {
+      throw new Error(
+        cierreErr.message?.includes("cierres_diarios")
+          ? "Primero ejecuta el bloque SQL de Cierre Diario en Supabase (SQL Editor)."
+          : cierreErr.message
+      );
+    }
+
+    const ids = arr.map((q) => Number(q.id)).filter((n) => Number.isFinite(n) && n > 0);
+    const { error: archErr } = await sb
+      .from("cotizaciones")
+      .update({ archivada: true, cierre_id: cierreData.id })
+      .in("id", ids);
+
+    if (archErr) {
+      throw new Error(archErr.message || "Error al archivar las cotizaciones del día.");
+    }
+
+    await cargarDatosAdmin();
+  }
+
+  if (enviarWa) {
+    const msg = construirMensajeWaCierre(formatoFecha(fechaIso), horaVet, resumen, arr);
+    const waUrl = construirLinkWaAdmin("", msg);
+    window.open(waUrl, "_blank", "noopener,noreferrer");
+  }
 }
 
 function sumarMesesISO(fechaBase, meses) {
@@ -1337,12 +1657,20 @@ function renderAdminInsights(quotes, installations) {
   }
 }
 
-function renderAdminDashboard(quotes, installations, tickets) {
-  portalState.adminCache = { quotes, installations, tickets };
+function renderAdminDashboard(quotes, installations, tickets, closings) {
+  const closingsList =
+    closings ??
+    (portalState.demoMode === "admin" ? portalState.demoClosings : portalState.adminClosings) ??
+    [];
+  portalState.adminClosings = closingsList;
+  portalState.adminCache = { quotes, installations, tickets, closings: closingsList };
   const query = (portalState.adminQuery || "").trim().toLowerCase();
 
-  // KPIs globales (siempre sobre el total real)
-  const pendingQuotes = quotes.filter((q) => q.estado === "pendiente").length;
+  // Cotizaciones activas de hoy (las archivadas pasan a la pestaña Cierres)
+  const activeQuotes = (quotes || []).filter((q) => !q.archivada);
+
+  // KPIs globales (cotizaciones activas de hoy + cartera real)
+  const pendingQuotes = activeQuotes.filter((q) => q.estado === "pendiente").length;
   const activeInst = installations.filter((i) => i.estado === "activa").length;
   const openTickets = tickets.filter((t) => t.estado !== "resuelta").length;
 
@@ -1365,19 +1693,19 @@ function renderAdminDashboard(quotes, installations, tickets) {
   document.getElementById("kpi-upcoming-maint").textContent = String(totalMaintAlerts);
   document.getElementById("kpi-open-tickets").textContent = String(openTickets);
 
-  renderAdminInsights(quotes, installations);
+  renderAdminInsights(activeQuotes, installations);
 
   const tabCountQ = document.getElementById("tab-count-quotes");
   const tabCountI = document.getElementById("tab-count-inst");
   const tabCountT = document.getElementById("tab-count-tickets");
-  if (tabCountQ) tabCountQ.textContent = String(quotes.length);
+  if (tabCountQ) tabCountQ.textContent = String(activeQuotes.length);
   if (tabCountI) tabCountI.textContent = String(installations.length);
   if (tabCountT) tabCountT.textContent = String(tickets.length);
 
   const coincide = (...campos) =>
     !query || campos.some((c) => String(c || "").toLowerCase().includes(query));
 
-  const searchedQuotes = quotes.filter((q) =>
+  const searchedQuotes = activeQuotes.filter((q) =>
     coincide(
       q.cliente_nombre,
       q.cliente_telefono,
@@ -1444,8 +1772,12 @@ function renderAdminDashboard(quotes, installations, tickets) {
     tickets: filteredTickets,
   };
 
-  // Cotizaciones Admin
+  // Cotizaciones Admin (activas de hoy)
   document.getElementById("admin-quotes-count").textContent = String(filteredQuotes.length);
+  const btnDailyClose = document.getElementById("btn-daily-close");
+  if (btnDailyClose) {
+    btnDailyClose.disabled = activeQuotes.length === 0;
+  }
   const btnDeleteAllQuotes = document.getElementById("btn-delete-quotes-all");
   if (btnDeleteAllQuotes) {
     btnDeleteAllQuotes.disabled = filteredQuotes.length === 0;
@@ -1756,6 +2088,130 @@ function renderAdminDashboard(quotes, installations, tickets) {
       });
     });
   }
+
+  // Historial de Cierres Diarios
+  renderAdminClosings(closingsList, query);
+}
+
+function renderAdminClosings(closings, query) {
+  const lista = Array.isArray(closings) ? closings : [];
+  const filteredClosings = lista.filter((c) => {
+    if (!query) return true;
+    const detalleText = Array.isArray(c.detalle)
+      ? c.detalle.map((q) => `${q.cliente_nombre || ""} ${q.zona || ""} ${q.cliente_telefono || ""}`).join(" ")
+      : "";
+    return `${c.fecha_cierre || ""} ${c.tipo || ""} ${c.hora_cierre || ""} ${detalleText}`
+      .toLowerCase()
+      .includes(query);
+  });
+
+  const tabCountC = document.getElementById("tab-count-closings");
+  if (tabCountC) tabCountC.textContent = String(lista.length);
+  const panelCountC = document.getElementById("admin-closings-count");
+  if (panelCountC) panelCountC.textContent = String(filteredClosings.length);
+
+  const cContainer = document.getElementById("admin-closings-list");
+  if (!cContainer) return;
+
+  if (!filteredClosings.length) {
+    cContainer.innerHTML = `<p class="portal-empty">${
+      query
+        ? "Ningún cierre coincide con tu búsqueda."
+        : "Aún no hay cierres registrados. Cada día a las 8:00 PM (VET) o al pulsar «Hacer Cierre» aparecerán aquí."
+    }</p>`;
+    return;
+  }
+
+  cContainer.innerHTML = filteredClosings
+    .map((c) => {
+      const detalle = Array.isArray(c.detalle) ? c.detalle : [];
+      const esAuto = c.tipo === "automatico";
+      const fechaTitulo = formatoFecha(c.fecha_cierre);
+      const waMsg = construirMensajeWaCierre(fechaTitulo, c.hora_cierre || "20:00 VET", c, detalle);
+      const waHref = construirLinkWaAdmin("", waMsg);
+
+      const miniQuotesHtml = detalle.length
+        ? `<details class="closing-quotes-details">
+            <summary>Ver ${detalle.length} ${detalle.length === 1 ? "cotización archivada" : "cotizaciones archivadas"}</summary>
+            <div class="closing-mini-list">
+              ${detalle
+                .map((q) => {
+                  const qWa = construirLinkWaAdmin(
+                    q.cliente_telefono,
+                    `Hola${q.cliente_nombre ? ` ${q.cliente_nombre}` : ""}, te escribimos de Servicio Integral PV C.A. haciendo seguimiento a tu cotización de ${q.camaras} cámaras (${q.modalidad}) en ${q.zona}.`
+                  );
+                  return `
+                    <div class="closing-mini-item">
+                      <div>
+                        <strong>${escapeHtml(q.cliente_nombre || "Visitante web")}</strong>
+                        <span class="status-pill status-${escapeHtml(q.estado || "pendiente")}" style="margin-left:6px;">${escapeHtml(formatoEstadoTexto(q.estado))}</span>
+                        <div class="closing-mini-meta">${escapeHtml(q.modalidad)} · ${escapeHtml(q.camaras)} cám. · ${escapeHtml(q.zona)} · $${escapeHtml(q.rango_min)}–$${escapeHtml(q.rango_max)} USD</div>
+                      </div>
+                      <a href="${qWa}" target="_blank" rel="noopener noreferrer" class="btn btn-whatsapp btn-sm btn-pill">
+                        ${WA_ICON_SVG}
+                        <span>WhatsApp</span>
+                      </a>
+                    </div>`;
+                })
+                .join("")}
+            </div>
+          </details>`
+        : "";
+
+      return `
+        <article class="portal-item-card admin-item-card">
+          <div class="portal-item-top">
+            <div class="admin-item-heading">
+              <div class="admin-title-row">
+                <strong>Cierre · ${escapeHtml(fechaTitulo)}</strong>
+                <span class="price-chip">$${Number(c.monto_min_total || 0).toLocaleString("en-US")}–$${Number(c.monto_max_total || 0).toLocaleString("en-US")} USD</span>
+              </div>
+              <p class="portal-item-meta">${escapeHtml(c.hora_cierre || "20:00 VET")} · ${Number(c.total_cotizaciones || 0)} cotizaciones archivadas</p>
+            </div>
+            <div class="closing-badge-row">
+              <span class="closing-type-badge ${esAuto ? "closing-type-auto" : "closing-type-manual"}">${esAuto ? "Automático 8 PM" : "Cierre manual"}</span>
+              ${c.enviado_correo ? '<span class="closing-type-badge closing-mail-badge">Correo enviado</span>' : ""}
+            </div>
+          </div>
+          <div class="admin-spec-chips">
+            <span class="spec-chip">Total: ${Number(c.total_cotizaciones || 0)}</span>
+            <span class="spec-chip">Aceptadas: ${Number(c.total_aceptadas || 0)}</span>
+            <span class="spec-chip">En seguimiento: ${Number(c.total_seguimiento || 0)}</span>
+            <span class="spec-chip">Pendientes: ${Number(c.total_pendientes || 0)}</span>
+          </div>
+          <div class="portal-item-actions">
+            <a href="${waHref}" target="_blank" rel="noopener noreferrer" class="btn btn-whatsapp btn-sm btn-pill admin-wa-btn">
+              ${WA_ICON_SVG}
+              <span>Enviar cierre por WhatsApp</span>
+            </a>
+            ${
+              detalle.length
+                ? `<button type="button" class="admin-export-btn" data-closing-excel-id="${c.id}">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                    <span>Descargar Excel</span>
+                  </button>`
+                : ""
+            }
+          </div>
+          ${miniQuotesHtml}
+        </article>
+      `;
+    })
+    .join("");
+
+  cContainer.querySelectorAll("[data-closing-excel-id]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const id = String(btn.dataset.closingExcelId);
+      const cierre = filteredClosings.find((x) => String(x.id) === id);
+      if (cierre && Array.isArray(cierre.detalle) && cierre.detalle.length) {
+        exportarListaCotizacionesExcel(
+          cierre.detalle,
+          `cierre-sipv-${cierre.fecha_cierre || "dia"}.xlsx`,
+          `Cierre ${cierre.fecha_cierre || ""}`.trim()
+        );
+      }
+    });
+  });
 }
 
 /* =========================================================================
@@ -1780,13 +2236,21 @@ async function cargarDatosAdmin() {
   const sb = getSupabaseClient();
   if (!sb) return;
 
-  const [{ data: quotes }, { data: inst }, { data: tickets }] = await Promise.all([
-    sb.from("cotizaciones").select("*").order("created_at", { ascending: false }).limit(100),
+  const [{ data: quotes }, { data: inst }, { data: tickets }, closingsRes] = await Promise.all([
+    sb.from("cotizaciones").select("*").order("created_at", { ascending: false }).limit(200),
     sb.from("instalaciones").select("*").order("created_at", { ascending: false }).limit(100),
     sb.from("solicitudes_soporte").select("*").order("created_at", { ascending: false }).limit(100),
+    sb
+      .from("cierres_diarios")
+      .select("*")
+      .order("created_at", { ascending: false })
+      .limit(60)
+      .then((r) => r)
+      .catch(() => ({ data: [] })),
   ]);
 
-  renderAdminDashboard(quotes || [], inst || [], tickets || []);
+  const closings = closingsRes && !closingsRes.error && Array.isArray(closingsRes.data) ? closingsRes.data : [];
+  renderAdminDashboard(quotes || [], inst || [], tickets || [], closings);
 }
 
 async function cargarSesionActual() {
@@ -2094,55 +2558,25 @@ function inicializarPortal() {
     }, 1800);
   };
 
+  const btnDailyClose = document.getElementById("btn-daily-close");
+  if (btnDailyClose) {
+    btnDailyClose.addEventListener("click", () => {
+      const listaActiva = (portalState.adminCache?.quotes || []).filter((q) => !q.archivada);
+      if (!listaActiva.length) return;
+      abrirModalCierreDiario(listaActiva);
+    });
+  }
+
   const btnExportQuotes = document.getElementById("btn-export-quotes-csv");
   if (btnExportQuotes) {
     btnExportQuotes.addEventListener("click", () => {
-      const lista = portalState.adminFiltered?.quotes ?? portalState.adminCache?.quotes ?? [];
+      const lista = portalState.adminFiltered?.quotes ?? (portalState.adminCache?.quotes || []).filter((q) => !q.archivada);
       if (!lista.length) {
         mostrarFeedbackExport(btnExportQuotes, "Sin datos");
         return;
       }
       const hoyStr = new Date().toISOString().slice(0, 10);
-      const headers = [
-        "ID",
-        "Fecha",
-        "Cliente",
-        "Teléfono",
-        "Zona",
-        "Modalidad",
-        "Inmueble",
-        "Cámaras",
-        "Tecnología",
-        "Grabador",
-        "Disco (TB)",
-        "Extras",
-        "Rango Mín (USD)",
-        "Rango Máx (USD)",
-        "Estado",
-      ];
-      const rows = lista.map((q) => [
-        q.id ?? "",
-        formatoFecha(q.created_at),
-        q.cliente_nombre || "Visitante web",
-        q.cliente_telefono || "",
-        q.zona || "",
-        q.modalidad || "",
-        q.inmueble || "",
-        q.camaras ?? "",
-        q.tecnologia || "",
-        q.grabador || "",
-        q.disco_tb ?? "",
-        q.extras || "",
-        q.rango_min ?? "",
-        q.rango_max ?? "",
-        formatoEstadoTexto(q.estado),
-      ]);
-      const sections = [
-        { title: "Datos del Cliente", start: 0, end: 4, bannerBg: "1E3A8A", subBg: "DBEAFE", subFg: "1E3A8A" },
-        { title: "Sistema Cotizado", start: 5, end: 11, bannerBg: "2563EB", subBg: "E0F2FE", subFg: "0369A1" },
-        { title: "Estimado y Estado", start: 12, end: 14, bannerBg: "0F766E", subBg: "CCFBF1", subFg: "115E59" },
-      ];
-      exportarExcel(`cotizaciones-sipv-${hoyStr}.xlsx`, headers, rows, "Cotizaciones", sections);
+      exportarListaCotizacionesExcel(lista, `cotizaciones-sipv-${hoyStr}.xlsx`, "Cotizaciones");
       mostrarFeedbackExport(btnExportQuotes, "Excel descargado");
     });
   }

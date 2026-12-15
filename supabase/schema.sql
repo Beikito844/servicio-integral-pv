@@ -297,3 +297,43 @@ $$;
 revoke all on function public.consultar_garantia_por_codigo(text) from public;
 grant execute on function public.consultar_garantia_por_codigo(text) to anon, authenticated;
 
+-- =============================================================================
+-- 6. Cierre Diario Automático (8:00 PM VET) e Historial de Cierres
+--    Archiva las cotizaciones del día para reiniciar el panel a 0 cada noche
+--    sin perder nunca el historial de clientes ni reportes anteriores.
+-- =============================================================================
+create table if not exists public.cierres_diarios (
+  id bigint generated always as identity primary key,
+  fecha_cierre date not null,
+  hora_cierre text not null default '20:00 VET',
+  tipo text not null default 'automatico' check (tipo in ('automatico', 'manual')),
+  total_cotizaciones integer not null default 0,
+  total_pendientes integer not null default 0,
+  total_seguimiento integer not null default 0,
+  total_aceptadas integer not null default 0,
+  total_descartadas integer not null default 0,
+  monto_min_total integer not null default 0,
+  monto_max_total integer not null default 0,
+  detalle jsonb not null default '[]'::jsonb,
+  enviado_correo boolean not null default false,
+  created_at timestamptz not null default now()
+);
+
+alter table public.cotizaciones
+  add column if not exists archivada boolean not null default false;
+
+alter table public.cotizaciones
+  add column if not exists cierre_id bigint references public.cierres_diarios (id) on delete set null;
+
+create index if not exists idx_cotizaciones_archivada_created
+  on public.cotizaciones (archivada, created_at desc);
+
+alter table public.cierres_diarios enable row level security;
+
+drop policy if exists "Solo admin gestiona cierres diarios" on public.cierres_diarios;
+create policy "Solo admin gestiona cierres diarios"
+  on public.cierres_diarios for all
+  using (public.is_admin())
+  with check (public.is_admin());
+
+
