@@ -7907,4 +7907,205 @@ html.theme-switching *::after {
   }
 }
 
+/* ==========================================================================
+   Colores semánticos al seleccionar pestañas y filtros del Panel Admin
+   ========================================================================== */
+
+/* 1. Pestañas principales (Cotizaciones · Instalaciones · Soporte · Cierres) */
+body.portal-page .admin-tab[data-admin-tab="cotizaciones"].is-active {
+  background: linear-gradient(135deg, #2563eb, #1d4ed8);
+  color: #ffffff;
+  box-shadow: 0 6px 18px rgba(37, 99, 235, 0.28);
+}
+
+body.portal-page .admin-tab[data-admin-tab="instalaciones"].is-active {
+  background: linear-gradient(135deg, #16a34a, #059669);
+  color: #ffffff;
+  box-shadow: 0 6px 18px rgba(22, 163, 74, 0.28);
+}
+
+body.portal-page .admin-tab[data-admin-tab="soporte"].is-active {
+  background: linear-gradient(135deg, #e11d48, #dc2626);
+  color: #ffffff;
+  box-shadow: 0 6px 18px rgba(225, 29, 72, 0.28);
+}
+
+body.portal-page .admin-tab[data-admin-tab="cierres"].is-active {
+  background: linear-gradient(135deg, #0f766e, #0284c7);
+  color: #ffffff;
+  box-shadow: 0 6px 18px rgba(15, 118, 110, 0.28);
+}
+
+body.portal-page .admin-tab.is-active .admin-tab-badge {
+  background: rgba(255, 255, 255, 0.24);
+  color: #ffffff;
+}
+
+[data-theme="dark"] body.portal-page .admin-tab[data-admin-tab="cotizaciones"].is-active {
+  background: linear-gradient(95deg, #2563eb 0%, #38bdf8 100%);
+  color: #05070d;
+  box-shadow: 0 6px 20px rgba(37, 99, 235, 0.36);
+}
+
+[data-theme="dark"] body.portal-page .admin-tab[data-admin-tab="instalaciones"].is-active {
+  background: linear-gradient(95deg, #16a34a 0%, #34d399 100%);
+  color: #031f12;
+  box-shadow: 0 6px 20px rgba(16, 185, 129, 0.36);
+}
+
+[data-theme="dark"] body.portal-page .admin-tab[data-admin-tab="soporte"].is-active {
+  background: linear-gradient(95deg, #dc2626 0%, #fb7185 100%);
+  color: #ffffff;
+  box-shadow: 0 6px 20px rgba(244, 63, 94, 0.38);
+}
+
+[data-theme="dark"] body.portal-page .admin-tab[data-admin-tab="cierres"].is-active {
+  background: linear-gradient(95deg, #0d9488 0%, #38bdf8 100%);
+  color: #04131c;
+  box-shadow: 0 6px 20px rgba(20, 184, 166, 0.36);
+}
+
+[data-theme="dark"] body.portal-page .admin-tab[data-admin-tab="cotizaciones"].is-active .admin-tab-badge,
+[data-theme="dark"] body.portal-page .admin-tab[data-admin-tab="instalaciones"].is-active .admin-tab-badge,
+[data-theme="dark"] body.portal-page .admin-tab[data-admin-tab="cierres"].is-active .admin-tab-badge {
+  background: rgba(5, 7, 13, 0.18);
+  color: inherit;
+}
+
+[data-theme="dark"] body.portal-page .admin-tab[data-admin-tab="soporte"].is-active .admin-tab-badge {
+  background: rgba(255, 255, 255, 0.24);
+  color: #ffffff;
+}
+
+/* 2. Filtros de estado de Cotizaciones (Todas · Pendientes · En seguimiento · Aceptadas · Descartadas) */
+.admin-filter-pill[data-quote-filter="pendiente"]:hover:not(.is-active) {
+  border-color: rgba(217, 119, 6, 0.45);
+  color: #b45309;
+}
+
+.admin-filter-pill[data-quote-filter="contactado"]:hover:not(.is-active) {
+  border-color: rgba(2, 132, 199, 0.45);
+  color: #0369a1;
+}
+
+.admin-filter-pill[data-quote-filter="cerrado"]:hover:not(.is-active) {
+  border-color: rgba(22, 163, 74, 0.45);
+  color: #15803d;
+}
+
+.admin-filter-pill[data-quote-filter="descartado"]:hover:not(.is-active) {
+  border-color: rgba(100, 116, 139, 0.45);
+  color: #475569;
+}
+
+.admin-filter-pill[data-quote-filter="todas"].is-active {
+  background: linear-gradient(135deg, #2563eb, #1d4ed8);
+  border-color: #1d4ed8;
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.28);
+}
+
+.admin-filter-pill[data-quote-filter="pendiente"].is-active {
+  background: linear-gradient(135deg, #f59e0b, #d97706);
+  border-color: #d97706;
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(217, 119, 6, 0.3);
+}
+
+.admin-filter-pill[data-quote-filter="contactado"].is-active {
+  background: linear-gradient(135deg, #0ea5e9, #0284c7);
+  border-color: #0284c7;
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(2, 132, 199, 0.3);
+}
+
+.admin-filter-pill[data-quote-filter="cerrado"].is-active {
+  background: linear-gradient(135deg, #22c55e, #16a34a);
+  border-color: #16a34a;
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(22, 163, 74, 0.3);
+}
+
+.admin-filter-pill[data-quote-filter="descartado"].is-active {
+  background: linear-gradient(135deg, #64748b, #475569);
+  border-color: #475569;
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(71, 85, 105, 0.28);
+}
+
+.admin-filter-pill.is-active .admin-filter-count {
+  background: rgba(255, 255, 255, 0.24);
+  color: #ffffff;
+}
+
+/* Modo Nocturno — Filtros de estado con máximo contraste */
+[data-theme="dark"] .admin-filter-pill[data-quote-filter="pendiente"]:hover:not(.is-active) {
+  border-color: rgba(245, 158, 11, 0.5);
+  color: #fcd34d;
+}
+
+[data-theme="dark"] .admin-filter-pill[data-quote-filter="contactado"]:hover:not(.is-active) {
+  border-color: rgba(56, 189, 248, 0.5);
+  color: #7dd3fc;
+}
+
+[data-theme="dark"] .admin-filter-pill[data-quote-filter="cerrado"]:hover:not(.is-active) {
+  border-color: rgba(34, 197, 94, 0.5);
+  color: #86efac;
+}
+
+[data-theme="dark"] .admin-filter-pill[data-quote-filter="descartado"]:hover:not(.is-active) {
+  border-color: rgba(148, 163, 184, 0.5);
+  color: #cbd5e1;
+}
+
+[data-theme="dark"] .admin-filter-pill[data-quote-filter="todas"].is-active {
+  background: linear-gradient(135deg, #3b82f6, #2563eb);
+  border-color: #3b82f6;
+  color: #ffffff;
+  box-shadow: 0 4px 16px rgba(59, 130, 246, 0.36);
+}
+
+[data-theme="dark"] .admin-filter-pill[data-quote-filter="pendiente"].is-active {
+  background: linear-gradient(135deg, #fbbf24, #f59e0b);
+  border-color: #fbbf24;
+  color: #1c1002;
+  box-shadow: 0 4px 16px rgba(245, 158, 11, 0.36);
+}
+
+[data-theme="dark"] .admin-filter-pill[data-quote-filter="contactado"].is-active {
+  background: linear-gradient(135deg, #38bdf8, #0284c7);
+  border-color: #38bdf8;
+  color: #051322;
+  box-shadow: 0 4px 16px rgba(56, 189, 248, 0.36);
+}
+
+[data-theme="dark"] .admin-filter-pill[data-quote-filter="cerrado"].is-active {
+  background: linear-gradient(135deg, #4ade80, #16a34a);
+  border-color: #4ade80;
+  color: #052e16;
+  box-shadow: 0 4px 16px rgba(34, 197, 94, 0.36);
+}
+
+[data-theme="dark"] .admin-filter-pill[data-quote-filter="descartado"].is-active {
+  background: linear-gradient(135deg, #94a3b8, #64748b);
+  border-color: #94a3b8;
+  color: #0f172a;
+  box-shadow: 0 4px 14px rgba(148, 163, 184, 0.3);
+}
+
+[data-theme="dark"] .admin-filter-pill[data-quote-filter="todas"].is-active .admin-filter-count {
+  background: rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+}
+
+[data-theme="dark"] .admin-filter-pill[data-quote-filter="pendiente"].is-active .admin-filter-count,
+[data-theme="dark"] .admin-filter-pill[data-quote-filter="contactado"].is-active .admin-filter-count,
+[data-theme="dark"] .admin-filter-pill[data-quote-filter="cerrado"].is-active .admin-filter-count,
+[data-theme="dark"] .admin-filter-pill[data-quote-filter="descartado"].is-active .admin-filter-count {
+  background: rgba(5, 7, 13, 0.18);
+  color: inherit;
+}
+
+
 
