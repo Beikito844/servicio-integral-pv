@@ -1,0 +1,31 @@
+name: Cierre Diario de Cotizaciones (8:00 PM VET)
+
+on:
+  schedule:
+    # 8:00 PM hora Venezuela (UTC-4) = 00:00 UTC todos los días
+    - cron: "0 0 * * *"
+  workflow_dispatch:
+
+jobs:
+  cierre-diario:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Instalar dependencias de correo y Excel
+        run: npm install --no-save nodemailer xlsx-js-style
+
+      - name: Ejecutar cierre diario y enviar correo
+        env:
+          SUPABASE_URL: https://jcjjgsgccwekxyowrcmf.supabase.co
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          GMAIL_USER: ${{ secrets.GMAIL_USER || 'beikervillarroel37@gmail.com' }}
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+          CIERRE_DESTINATARIOS: ${{ secrets.CIERRE_DESTINATARIOS || 'beikervillarroel37@gmail.com' }}
+        run: node scripts/cierre-diario.mjs
