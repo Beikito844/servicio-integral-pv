@@ -26,12 +26,12 @@
       } catch (e) {}
     })();
   </script>
-  <link rel="stylesheet" href="css/styles.css?v=20261214o" />
+  <link rel="stylesheet" href="css/styles.css?v=20261214p" />
   <script defer src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script defer src="js/supabase-config.js?v=20261214o"></script>
-  <script defer src="js/portal.js?v=20261214o"></script>
+  <script defer src="js/supabase-config.js?v=20261214p"></script>
+  <script defer src="js/portal.js?v=20261214p"></script>
 </head>
 <body class="portal-page">
   <!-- Header -->
@@ -335,6 +335,10 @@
             <p id="admin-meta" class="portal-subtitle"></p>
           </div>
           <div class="portal-topbar-actions">
+            <button id="btn-open-pdf-builder" type="button" class="btn btn-sm btn-pill admin-action-btn admin-pdf-builder-btn">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+              <span>Presupuesto PDF</span>
+            </button>
             <button id="btn-admin-refresh" type="button" class="btn btn-outline btn-sm btn-pill admin-action-btn">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
               <span>Actualizar</span>
@@ -537,6 +541,14 @@
                 <label class="form-label" for="inst-mantenimiento">Próximo mantenimiento</label>
                 <input id="inst-mantenimiento" type="date" class="text-input" />
               </div>
+              <div class="form-group">
+                <label class="form-label" for="inst-monto">Monto mensual (USD, opcional)</label>
+                <input id="inst-monto" type="number" min="0" step="0.01" class="text-input" placeholder="Ej. 185" />
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="inst-dia-cobro">Día de cobro (1–31, opcional)</label>
+                <input id="inst-dia-cobro" type="number" min="1" max="31" step="1" class="text-input" placeholder="Ej. 5" />
+              </div>
               <div class="form-group admin-form-full">
                 <button type="submit" class="btn btn-pill btn-hero-apple">Guardar instalación</button>
                 <div id="admin-inst-feedback" class="portal-alert is-hidden" role="status"></div>
@@ -545,6 +557,7 @@
           </details>
 
           <div class="portal-subhead">Cartera de instalaciones registradas</div>
+          <div id="admin-inst-notice" class="portal-alert is-hidden" role="status"></div>
           <div id="admin-installations-list" class="portal-list"></div>
         </div>
 
@@ -576,6 +589,200 @@
         <button id="btn-confirm-cancel" type="button" class="btn btn-outline btn-pill admin-confirm-cancel">Cancelar</button>
         <button id="btn-confirm-accept" type="button" class="btn btn-pill btn-danger-confirm">Aceptar</button>
       </div>
+    </div>
+  </div>
+
+  <!-- Modal: Editar instalación / mensualidad -->
+  <div id="admin-edit-inst-modal" class="admin-modal-overlay is-hidden" role="dialog" aria-modal="true" aria-labelledby="admin-edit-inst-title">
+    <div class="admin-modal-dialog admin-modal-lg">
+      <div class="admin-modal-header">
+        <div>
+          <span class="admin-modal-kicker" id="admin-edit-inst-code">SIPV-000</span>
+          <h2 id="admin-edit-inst-title" class="admin-modal-title">Editar instalación</h2>
+        </div>
+        <button id="btn-edit-inst-close" type="button" class="admin-modal-close" aria-label="Cerrar ventana" title="Cerrar">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+
+      <form id="admin-edit-inst-form" class="admin-modal-body">
+        <input id="edit-inst-id" type="hidden" />
+        <div class="admin-modal-grid">
+          <div class="form-group">
+            <label class="form-label" for="edit-inst-nombre">Cliente o condominio</label>
+            <input id="edit-inst-nombre" type="text" class="text-input" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="edit-inst-telefono">Teléfono / WhatsApp</label>
+            <input id="edit-inst-telefono" type="tel" class="text-input" placeholder="0414-000-0000" />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="edit-inst-email">Correo del cliente</label>
+            <input id="edit-inst-email" type="email" class="text-input" placeholder="cliente@correo.com" />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="edit-inst-zona">Zona en Caracas</label>
+            <input id="edit-inst-zona" type="text" class="text-input" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="edit-inst-modalidad">Modalidad</label>
+            <select id="edit-inst-modalidad" class="text-input">
+              <option value="Alquiler Mensual">Alquiler Mensual</option>
+              <option value="Financiamiento">Financiamiento</option>
+              <option value="Suministro e Instalación">Suministro e Instalación</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="edit-inst-estado">Estado del sistema</label>
+            <select id="edit-inst-estado" class="text-input">
+              <option value="activa">Activa</option>
+              <option value="mantenimiento_pendiente">Mantenimiento pendiente</option>
+              <option value="pausada">Pausada</option>
+            </select>
+          </div>
+          <div class="form-group admin-modal-full">
+            <label class="form-label" for="edit-inst-equipos">Equipos instalados</label>
+            <input id="edit-inst-equipos" type="text" class="text-input" required />
+          </div>
+          <div class="form-group admin-modal-full">
+            <label class="form-label" for="edit-inst-seriales">Seriales de equipos</label>
+            <input id="edit-inst-seriales" type="text" class="text-input" placeholder="Ej. NVR-HK9201 · CAM-01 al 08" />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="edit-inst-fecha">Fecha de instalación</label>
+            <input id="edit-inst-fecha" type="date" class="text-input" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="edit-inst-garantia">Garantía hasta</label>
+            <input id="edit-inst-garantia" type="date" class="text-input" />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="edit-inst-mantenimiento">Próximo mantenimiento</label>
+            <input id="edit-inst-mantenimiento" type="date" class="text-input" />
+          </div>
+        </div>
+
+        <div class="admin-modal-divider">
+          <span>Control de Mensualidad (Alquiler / Financiamiento)</span>
+        </div>
+
+        <div class="admin-modal-grid">
+          <div class="form-group">
+            <label class="form-label" for="edit-inst-monto">Monto mensual (USD)</label>
+            <input id="edit-inst-monto" type="number" min="0" step="0.01" class="text-input" placeholder="Ej. 185" />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="edit-inst-dia-cobro">Día de cobro (1–31)</label>
+            <input id="edit-inst-dia-cobro" type="number" min="1" max="31" step="1" class="text-input" placeholder="Ej. 5" />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="edit-inst-ultimo-pago">Último pago registrado</label>
+            <input id="edit-inst-ultimo-pago" type="date" class="text-input" />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="edit-inst-estado-pago">Estado de pago</label>
+            <select id="edit-inst-estado-pago" class="text-input">
+              <option value="al_dia">Cuota al día</option>
+              <option value="por_vencer">Cuota por vencer</option>
+              <option value="vencida">Cuota vencida</option>
+            </select>
+          </div>
+          <div class="form-group admin-modal-full">
+            <label class="form-label" for="edit-inst-notas">Notas técnicas / bitácora</label>
+            <textarea id="edit-inst-notas" class="text-input" rows="3" placeholder="Historial de mantenimientos, observaciones de instalación..."></textarea>
+          </div>
+        </div>
+
+        <div id="admin-edit-inst-feedback" class="portal-alert is-hidden" role="status"></div>
+
+        <div class="admin-modal-footer">
+          <button id="btn-edit-inst-cancel" type="button" class="btn btn-outline btn-sm btn-pill">Cancelar</button>
+          <button id="btn-edit-inst-save" type="submit" class="btn btn-pill btn-hero-apple btn-sm">Guardar cambios</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Generador de Presupuesto Formal PDF a medida -->
+  <div id="admin-pdf-builder-modal" class="admin-modal-overlay is-hidden" role="dialog" aria-modal="true" aria-labelledby="admin-pdf-builder-title">
+    <div class="admin-modal-dialog admin-modal-xl">
+      <div class="admin-modal-header">
+        <div>
+          <span class="admin-modal-kicker">Documento Corporativo A4</span>
+          <h2 id="admin-pdf-builder-title" class="admin-modal-title">Generador de Presupuesto Formal PDF</h2>
+        </div>
+        <button id="btn-pdf-builder-close" type="button" class="admin-modal-close" aria-label="Cerrar generador" title="Cerrar">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+
+      <form id="admin-pdf-builder-form" class="admin-modal-body">
+        <div class="admin-modal-grid">
+          <div class="form-group">
+            <label class="form-label" for="pdf-cliente">Cliente / Condominio</label>
+            <input id="pdf-cliente" type="text" class="text-input" placeholder="Ej. Res. Parque Ávila / Inversiones X" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="pdf-zona">Zona en Caracas</label>
+            <input id="pdf-zona" type="text" class="text-input" placeholder="Ej. Chacao, Caracas" />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="pdf-telefono">Teléfono / WhatsApp</label>
+            <input id="pdf-telefono" type="tel" class="text-input" placeholder="0414-000-0000" />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="pdf-modalidad">Modalidad</label>
+            <select id="pdf-modalidad" class="text-input">
+              <option value="Suministro e Instalación">Suministro e Instalación</option>
+              <option value="Alquiler Mensual">Alquiler Mensual</option>
+              <option value="Financiamiento">Financiamiento</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="pdf-validez">Validez del presupuesto</label>
+            <input id="pdf-validez" type="text" class="text-input" value="7 días hábiles" placeholder="Ej. 7 días hábiles" />
+          </div>
+        </div>
+
+        <div class="admin-modal-divider pdf-items-divider">
+          <span>Partidas e ítems del presupuesto</span>
+          <button id="btn-pdf-add-item" type="button" class="btn btn-outline btn-sm btn-pill pdf-add-item-btn">
+            + Agregar ítem
+          </button>
+        </div>
+
+        <div class="pdf-items-head" aria-hidden="true">
+          <span>Descripción del equipo o servicio</span>
+          <span>Cant.</span>
+          <span>Precio Unit. (USD)</span>
+          <span>Subtotal</span>
+          <span></span>
+        </div>
+        <div id="pdf-items-list" class="pdf-items-list"></div>
+
+        <div class="pdf-total-bar">
+          <span class="pdf-total-label">Total estimado</span>
+          <strong id="pdf-total-display" class="pdf-total-value">$0.00 USD</strong>
+        </div>
+
+        <div class="form-group" style="margin-top: 14px;">
+          <label class="form-label" for="pdf-notas">Notas, condiciones y garantía</label>
+          <textarea id="pdf-notas" class="text-input" rows="3">Incluye suministro e instalación profesional, configuración de acceso remoto en app móvil y garantía técnica de 1 año en equipos y mano de obra. Soporte técnico en Caracas.</textarea>
+        </div>
+
+        <div id="admin-pdf-feedback" class="portal-alert is-hidden" role="status"></div>
+
+        <div class="admin-modal-footer pdf-modal-footer">
+          <button id="btn-pdf-wa" type="button" class="btn btn-whatsapp btn-sm btn-pill">
+            <svg width="14" height="14" viewBox="0 0 32 32" fill="currentColor" aria-hidden="true"><path d="M16.04 2.67c-7.35 0-13.33 5.98-13.33 13.33 0 2.35.61 4.65 1.78 6.67L2.6 29.53l7.03-1.84a13.28 13.28 0 0 0 6.41 1.64h.01c7.35 0 13.33-5.98 13.33-13.33 0-3.56-1.39-6.91-3.91-9.43a13.26 13.26 0 0 0-9.43-3.9zm0 24.41h-.01a11.04 11.04 0 0 1-5.63-1.54l-.4-.24-4.17 1.09 1.11-4.07-.26-.42a11.03 11.03 0 0 1-1.7-5.9c0-6.11 4.97-11.08 11.09-11.08 2.96 0 5.74 1.15 7.83 3.25a11.02 11.02 0 0 1 3.25 7.83c0 6.11-4.97 11.08-11.11 11.08zm6.08-8.3c-.33-.17-1.97-.97-2.28-1.08-.31-.11-.53-.17-.75.17-.22.33-.86 1.08-1.06 1.3-.19.22-.39.25-.72.08-.33-.17-1.41-.52-2.68-1.65-.99-.88-1.66-1.97-1.85-2.3-.19-.33-.02-.51.15-.68.15-.15.33-.39.5-.58.17-.19.22-.33.33-.56.11-.22.06-.42-.03-.58-.08-.17-.75-1.81-1.03-2.47-.27-.65-.55-.56-.75-.57h-.64c-.22 0-.58.08-.89.42-.31.33-1.17 1.14-1.17 2.78 0 1.64 1.19 3.22 1.36 3.45.17.22 2.35 3.59 5.69 5.03.8.34 1.42.55 1.9.7.8.25 1.53.22 2.11.13.64-.1 1.97-.81 2.25-1.58.28-.78.28-1.45.19-1.58-.08-.14-.31-.22-.64-.39z"/></svg>
+            <span>Enviar por WhatsApp</span>
+          </button>
+          <button id="btn-pdf-generate" type="submit" class="btn btn-pill btn-hero-apple btn-sm">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            <span>Descargar Presupuesto PDF</span>
+          </button>
+        </div>
+      </form>
     </div>
   </div>
 </body>

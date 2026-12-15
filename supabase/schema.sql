@@ -297,3 +297,21 @@ $$;
 revoke all on function public.consultar_garantia_por_codigo(text) from public;
 grant execute on function public.consultar_garantia_por_codigo(text) to anon, authenticated;
 
+-- =============================================================================
+-- 6. Control de Mensualidades (Alquiler Mensual y Financiamiento)
+--    Agrega columnas opcionales a public.instalaciones de forma idempotente
+--    y segura sobre una base de datos ya existente.
+-- =============================================================================
+alter table public.instalaciones
+  add column if not exists monto_mensual integer not null default 0;
+
+alter table public.instalaciones
+  add column if not exists dia_cobro integer not null default 5
+    check (dia_cobro between 1 and 31);
+
+alter table public.instalaciones
+  add column if not exists ultimo_pago date;
+
+alter table public.instalaciones
+  add column if not exists estado_pago text not null default 'al_dia'
+    check (estado_pago in ('al_dia', 'por_vencer', 'vencida'));
